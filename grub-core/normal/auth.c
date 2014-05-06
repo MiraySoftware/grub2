@@ -24,6 +24,7 @@
 #include <grub/normal.h>
 #include <grub/time.h>
 #include <grub/i18n.h>
+#include <grub/miray_debug.h>
 
 #ifdef GRUB_MACHINE_EFI
 #include <grub/cryptodisk.h>
@@ -243,6 +244,10 @@ grub_auth_check_authentication (const char *userlist)
     return GRUB_ACCESS_DENIED;
 
   grub_memset (login, 0, sizeof (login));
+
+  /* Completely lock down all restricted targets */
+  if (!miray_debugmode())
+    return GRUB_ACCESS_DENIED;
 
   if (is_authenticated (userlist))
     {
