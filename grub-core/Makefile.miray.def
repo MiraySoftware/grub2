@@ -28,3 +28,8 @@ module = {
 
   enable = x86;
 };
+
+module = {
+   name = miray_boottime;
+   common = miray/commands/boottime.c;
+};
