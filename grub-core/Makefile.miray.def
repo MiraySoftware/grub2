@@ -10,3 +10,11 @@ module = {
   name = zzio;
   common = miray/io/zzio.c;
 };
+
+module = {
+  name = boothelper;
+  common = miray/commands/boothelper.c;
+
+  i386_pc = miray/commands/boothelper_bios.c;
+  efi = miray/commands/boothelper_efi.c;
+};
