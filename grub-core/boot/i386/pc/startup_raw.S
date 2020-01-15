@@ -91,8 +91,17 @@ LOCAL (codestart):
 	/* save the boot drive */
 	movb	%dl, LOCAL(boot_drive)
 
+	/* Miray: Lenovo T61 fails if disk reset is called for PXE or CD drives */
+	/* So only call disk reset for disk and floppy drives, which are */
+	/* guaranteed to be in the ranges 0x00-0x0f and 0x80-0x8f in GRUB */
+	testb   $0x70, %dl
+	jnz skipreset
+
 	/* reset disk system (%ah = 0) */
 	int	$0x13
+
+	/* Miray fix */
+	skipreset:
 
 	/* transition to protected mode */
 	calll	real_to_prot
