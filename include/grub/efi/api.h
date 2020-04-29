@@ -1756,7 +1756,7 @@ typedef struct grub_efi_pxe
 {
   grub_uint64_t rev;
   grub_efi_status_t (__grub_efi_api *start) (struct grub_efi_pxe *this, grub_efi_boolean_t use_ipv6);
-  void (*stop) (void);
+  grub_efi_status_t (__grub_efi_api *stop) (struct grub_efi_pxe *this);
   grub_efi_status_t (__grub_efi_api *dhcp) (struct grub_efi_pxe *this,
 			    grub_efi_boolean_t sort_offers);
   void (*discover) (void);
