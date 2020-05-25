@@ -268,6 +268,9 @@ efi_ip4_config_manual_address (grub_efi_ip4_config2_protocol_t *ip4_config)
   grub_efi_status_t status;
   grub_efi_ip4_config2_manual_address_t *manual_address;
 
+  if (!ip4_config)
+    return NULL;
+
   sz = sizeof (*manual_address);
   manual_address = grub_malloc (sz);
   if (!manual_address)
