@@ -129,7 +129,7 @@ GRUB_MULTIBOOT (set_video_mode) (void)
 }
 
 #ifdef GRUB_MACHINE_EFI
-#ifdef __x86_64__
+#if defined (__x86_64__) || defined (__arch64__)
 #define grub_relocator_efi_boot		grub_relocator64_efi_boot
 #define grub_relocator_efi_state	grub_relocator64_efi_state
 #endif
