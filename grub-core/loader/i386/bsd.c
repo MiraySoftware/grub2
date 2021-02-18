@@ -40,7 +40,7 @@
 #ifdef GRUB_MACHINE_PCBIOS
 #include <grub/machine/int.h>
 #endif
-#include <grub/efi/sb.h>
+#include <grub/lockdown.h>
 
 GRUB_MOD_LICENSE ("GPLv3+");
 
@@ -2138,7 +2138,7 @@ static grub_command_t cmd_netbsd_module_elf, cmd_openbsd_ramdisk;
 
 GRUB_MOD_INIT (bsd)
 {
-  if (grub_efi_get_secureboot () == GRUB_EFI_SECUREBOOT_MODE_ENABLED)
+  if (grub_is_lockdown () == GRUB_LOCKDOWN_ENABLED)
     return;
 
   /* Net and OpenBSD kernels are often compressed.  */
@@ -2180,7 +2180,7 @@ GRUB_MOD_INIT (bsd)
 
 GRUB_MOD_FINI (bsd)
 {
-  if (grub_efi_get_secureboot () == GRUB_EFI_SECUREBOOT_MODE_ENABLED)
+  if (grub_is_lockdown () == GRUB_LOCKDOWN_ENABLED)
     return;
 
   grub_unregister_extcmd (cmd_freebsd);

@@ -38,6 +38,7 @@
 #include <grub/machine/kernel.h>
 #include <grub/safemath.h>
 #include <grub/efi/sb.h>
+#include <grub/lockdown.h>
 
 GRUB_MOD_LICENSE ("GPLv3+");
 
@@ -1168,21 +1169,15 @@ static grub_command_t cmd_linux, cmd_initrd;
 
 GRUB_MOD_INIT(linux)
 {
-  if (grub_efi_get_secureboot () == GRUB_EFI_SECUREBOOT_MODE_ENABLED)
-    return;
-
-  cmd_linux = grub_register_command ("linux", grub_cmd_linux,
-				     0, N_("Load Linux."));
-  cmd_initrd = grub_register_command ("initrd", grub_cmd_initrd,
-				      0, N_("Load initrd."));
+  cmd_linux = grub_register_command_lockdown ("linux", grub_cmd_linux,
+					      0, N_("Load Linux."));
+  cmd_initrd = grub_register_command_lockdown ("initrd", grub_cmd_initrd,
+					       0, N_("Load initrd."));
   my_mod = mod;
 }
 
 GRUB_MOD_FINI(linux)
 {
-  if (grub_efi_get_secureboot () == GRUB_EFI_SECUREBOOT_MODE_ENABLED)
-    return;
-
   grub_unregister_command (cmd_linux);
   grub_unregister_command (cmd_initrd);
 }
