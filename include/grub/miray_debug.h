@@ -22,9 +22,13 @@
 #define MIRAY_DEBUG_H 1
 
 #include <grub/env.h>
+#include <grub/lockdown.h>
 
 static inline int miray_debugmode(void)
 {
+  if (grub_is_lockdown())
+    return 0;
+
   const char *debugmode = grub_env_get("debugmode");
   if (debugmode == 0 || debugmode[0] == '\0')
     return 0;
