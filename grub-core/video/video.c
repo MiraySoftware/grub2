@@ -71,6 +71,101 @@ grub_video_get_driver_id (void)
   return grub_video_adapter_active->id;
 }
 
+#define DC_YH 4
+#define DC_XW 4
+#define DC_C1 (1 * 8)
+#define DC_C2 (2 * 8)
+#define DC_C3 (3 * 8)
+#define DC_C4 (4 * 8)
+
+static const int ul[DC_YH][DC_XW] = {
+   {DC_C1, DC_C2, DC_C3, DC_C4}, 
+   {DC_C1, DC_C2, DC_C3, DC_C4},
+   {DC_C1, DC_C2, DC_C3, DC_C4},
+   {DC_C1, DC_C2, DC_C3, DC_C4}
+};
+ 
+static const int ur[DC_YH][DC_XW] = {
+   {DC_C4, DC_C3, DC_C2, DC_C1},
+   {DC_C1, DC_C4, DC_C3, DC_C2},
+   {DC_C2, DC_C1, DC_C4, DC_C3},
+   {DC_C3, DC_C2, DC_C1, DC_C4}
+}; 
+
+static const int br[DC_YH][DC_XW] = {
+   {DC_C2, DC_C1, DC_C4, DC_C3},
+   {DC_C4, DC_C3, DC_C2, DC_C1},
+   {DC_C2, DC_C1, DC_C4, DC_C3},
+   {DC_C4, DC_C3, DC_C2, DC_C1}
+}; 
+
+static const int bl[DC_YH][DC_XW] = {
+   {DC_C4, DC_C3, DC_C2, DC_C1},
+   {DC_C3, DC_C2, DC_C1, DC_C4},
+   {DC_C2, DC_C1, DC_C4, DC_C3},
+   {DC_C1, DC_C4, DC_C3, DC_C2}
+}; 
+
+static void
+draw_corners(void)
+{
+   int x, y;
+   grub_video_rgba_color_t col;
+   struct grub_video_mode_info cur_mode;
+   
+   if (!grub_video_adapter_active || !grub_video_adapter_active->get_info || grub_video_adapter_active->get_info(&cur_mode) != GRUB_ERR_NONE)
+      return;
+
+   if (cur_mode.width < DC_XW * 2 + 2 || cur_mode.height < DC_YH * 2 + 2)
+      return;
+   
+   // Add small 4 x 4 areas in each corner to allow the os to check if the fb pitch values are correct
+
+   col.alpha = 255;
+   for (y = 0; y < DC_YH; y++)
+   {
+      for (x = 0; x < DC_XW; x++)
+      {
+         col.red = col.green = col.blue = ul[y][x];
+         grub_video_adapter_active->fill_rect (grub_video_map_rgba_color (col),
+                                               x,
+                                               y,
+                                               1, 1);
+      }
+
+      for (x = 0; x < DC_XW; x++)
+      {
+         col.red = col.green = col.blue = ur[y][x];
+         grub_video_adapter_active->fill_rect (grub_video_map_rgba_color (col),
+                                               cur_mode.width - DC_XW + x,
+                                               y,
+                                               1, 1);
+      }
+
+      for (x = 0; x < DC_XW; x++)
+      {
+         col.red = col.green = col.blue = bl[y][x];
+         grub_video_adapter_active->fill_rect (grub_video_map_rgba_color (col),
+                                               x,
+                                               cur_mode.height - DC_YH + y,
+                                               1, 1);
+      }
+
+      for (x = 0; x < DC_XW; x++)
+      {
+         col.red = col.green = col.blue = br[y][x];
+         grub_video_adapter_active->fill_rect (grub_video_map_rgba_color (col),
+                                               cur_mode.width - DC_XW + x,
+                                               cur_mode.height - DC_YH + y,
+                                               1, 1);
+      }
+   }
+
+   grub_video_adapter_active->swap_buffers ();  
+}
+
+
+
 /* Get information about active video mode.  */
 grub_err_t
 grub_video_get_info_and_fini (struct grub_video_mode_info *mode_info,
@@ -80,6 +175,8 @@ grub_video_get_info_and_fini (struct grub_video_mode_info *mode_info,
 
   if (! grub_video_adapter_active)
     return grub_error (GRUB_ERR_BAD_DEVICE, "no video mode activated");
+
+  draw_corners();
 
   err = grub_video_adapter_active->get_info_and_fini (mode_info, framebuffer);
   if (err)
