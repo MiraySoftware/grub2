@@ -81,6 +81,22 @@ grub_video_get_info_and_fini (struct grub_video_mode_info *mode_info,
   if (! grub_video_adapter_active)
     return grub_error (GRUB_ERR_BAD_DEVICE, "no video mode activated");
 
+   {
+      // Add a small 4 x 4 area in the top left corner to allow the os to check if the fb pitch values are correct
+      int i;
+      grub_video_rgba_color_t col;
+
+      col.alpha = 255;
+      for (i = 0; i < 4; i++)
+      {
+         col.red = col.green = col.blue = i + 1;
+	 grub_video_adapter_active->fill_rect (grub_video_map_rgba_color (col),
+                                               i, 0, 1, 4);
+      }
+
+      grub_video_adapter_active->swap_buffers ();
+   }
+
   err = grub_video_adapter_active->get_info_and_fini (mode_info, framebuffer);
   if (err)
     return err;
