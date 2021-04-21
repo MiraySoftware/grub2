@@ -546,6 +546,8 @@ grub_err_t EXPORT_FUNC (grub_video_set_mode) (const char *modestring,
 
 void * EXPORT_FUNC(grub_get_fb) (void);
 
+void EXPORT_FUNC(grub_video_draw_corner_pattern) (void);
+
 static inline int
 grub_video_check_mode_flag (grub_video_mode_type_t flags,
 			    grub_video_mode_type_t mask,
