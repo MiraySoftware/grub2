@@ -111,5 +111,9 @@ extern grub_size_t grub_multiboot_pure_size;
 extern grub_size_t grub_multiboot_alloc_mbi;
 extern grub_uint32_t grub_multiboot_payload_eip;
 
+/* Create a multiboot module from a data area */
+grub_err_t
+EXPORT_FUNC(grub_multiboot_add_module_buffer) (const void * buffer, grub_size_t size,
+					       int argc, char *argv[]);
 
 #endif /* ! GRUB_MULTIBOOT_HEADER */

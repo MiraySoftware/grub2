@@ -528,6 +528,59 @@ grub_cmd_module (grub_command_t cmd __attribute__ ((unused)),
   return GRUB_ERR_NONE;
 }
 
+
+
+grub_err_t
+GRUB_MULTIBOOT (add_module_buffer) (const void *buffer, grub_size_t size,
+				    int argc, char *argv[])
+{
+  void *module = NULL;
+  grub_addr_t target;
+  grub_err_t err;
+  grub_uint64_t lowest_addr = 0;
+
+  if (size != 0 && buffer == NULL)
+    return grub_error (GRUB_ERR_BAD_ARGUMENT, N_("invalid buffer"));
+
+  if (!GRUB_MULTIBOOT (relocator))
+    return grub_error (GRUB_ERR_BAD_ARGUMENT,
+		       N_("you need to load the kernel first"));
+
+#ifndef GRUB_USE_MULTIBOOT2
+  lowest_addr = 0x100000;
+  if (grub_multiboot_quirks & GRUB_MULTIBOOT_QUIRK_MODULES_AFTER_KERNEL)
+    lowest_addr = ALIGN_UP (highest_load + 1048576, 4096);
+#endif
+
+  if (size)
+  {
+    grub_relocator_chunk_t ch;
+    err = grub_relocator_alloc_chunk_align (GRUB_MULTIBOOT (relocator), &ch,
+					    lowest_addr, UP_TO_TOP32 (size),
+					    size, MULTIBOOT_MOD_ALIGN,
+					    GRUB_RELOCATOR_PREFERENCE_NONE, 1);
+    if (err)
+      return err;
+
+    module = get_virtual_current_address (ch);
+    target = get_physical_target_address (ch);
+  }
+  else
+    {
+      module = 0;
+      target = 0;
+    }
+
+  err = GRUB_MULTIBOOT (add_module) (target, size, argc, argv);
+  if (err)
+    return err;
+
+  if (size)
+    grub_memcpy(module, buffer, size);
+
+  return GRUB_ERR_NONE;
+}
+
 static grub_command_t cmd_multiboot, cmd_module;
 
 GRUB_MOD_INIT(multiboot)
