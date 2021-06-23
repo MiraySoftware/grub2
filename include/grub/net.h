@@ -673,4 +673,32 @@ extern char *grub_net_default_server;
 
 #define VLANTAG_IDENTIFIER 0x8100
 
+
+/*
+ * Helpers to combine bootinfo parameters
+ */
+
+/* EFI PXE BASE CODE DHCP packages */
+#define MIRAY_NET_TAG_PXEBC_DHCP_DISCOVER  1
+#define MIRAY_NET_TAG_PXEBC_DHCP_ACK       2
+#define MIRAY_NET_TAG_PXEBC_PROXY_OFFER    3
+#define MIRAY_NET_TAG_PXEBC_PXE_DISCOVER   4
+#define MIRAY_NET_TAG_PXEBC_PXE_REPLY      5
+#define MIRAY_NET_TAG_PXEBC_PXE_BIS_REPLY  6
+#define MIRAY_NET_TAG_PXEBC_V6_DHCP_DISCOVER  7
+#define MIRAY_NET_TAG_PXEBC_V6_DHCP_ACK       8
+#define MIRAY_NET_TAG_PXEBC_V6_PROXY_OFFER    9
+#define MIRAY_NET_TAG_PXEBC_V6_PXE_DISCOVER  10
+#define MIRAY_NET_TAG_PXEBC_V6_PXE_REPLY     11
+#define MIRAY_NET_TAG_PXEBC_V6_PXE_BIS_REPLY 12
+
+/* BIOS PXE DHCP packages */
+#define MIRAY_NET_TAG_PXENV_DHCP_DISCOVER 13
+#define MIRAY_NET_TAG_PXENV_DHCP_ACK      14
+#define MIRAY_NET_TAG_PXENV_CACHED_REPLY  15
+
+grub_err_t
+miray_net_add_tagged_data (grub_uint8_t *buffer, grub_size_t buffersize, grub_size_t *bufferused,
+			   grub_uint32_t tag, const void *tagdata, grub_uint32_t tagdatasize);
+
 #endif /* ! GRUB_NET_HEADER */

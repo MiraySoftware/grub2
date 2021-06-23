@@ -26,6 +26,7 @@
 #include <grub/i18n.h>
 #include <grub/loader.h>
 #include <grub/net/ethernet.h>
+#include <grub/safemath.h>
 
 #include <grub/machine/pxe.h>
 #include <grub/machine/int.h>
@@ -462,7 +463,7 @@ grub_pxe_restore (void)
 }
 
 void *
-grub_pxe_get_cached (grub_uint16_t type)
+grub_pxe_get_cached (grub_uint16_t type, grub_uint16_t *buffersize)
 {
   struct grub_pxenv_get_cached_info ci;
   ci.packet_type = type;
@@ -471,6 +472,9 @@ grub_pxe_get_cached (grub_uint16_t type)
   grub_pxe_call (GRUB_PXENV_GET_CACHED_INFO, &ci, pxe_rm_entry);
   if (ci.status)
     return 0;
+
+  if (buffersize)
+    *buffersize = grub_min(ci.buffer_size, GRUB_PXE_BOOTP_SIZE);
 
   return LINEAR (ci.buffer);
 }
@@ -481,7 +485,7 @@ grub_pc_net_config_real (char **device, char **path)
   struct grub_net_bootp_packet *bp;
   struct grub_net_network_level_interface *inter;
 
-  bp = grub_pxe_get_cached (GRUB_PXENV_PACKET_TYPE_DHCP_ACK);
+  bp = grub_pxe_get_cached (GRUB_PXENV_PACKET_TYPE_DHCP_ACK, NULL);
 
   if (!bp)
     return;
@@ -493,13 +497,78 @@ grub_pc_net_config_real (char **device, char **path)
   if (inter)
   {
     /* Boot server PXE options add and override boot file/server */
-    bp = grub_pxe_get_cached (GRUB_PXENV_PACKET_TYPE_CACHED_REPLY);
+    bp = grub_pxe_get_cached (GRUB_PXENV_PACKET_TYPE_CACHED_REPLY, NULL);
 
     if (bp)
       grub_net_process_dhcp_ack (inter, bp, GRUB_PXE_BOOTP_SIZE,
 			         1, device, path);
   }
 }
+
+grub_err_t
+miray_pc_pxe_get_buffer (grub_uint8_t * buffer, grub_size_t buffersize, grub_size_t * bufferused)
+{
+  grub_size_t sumused = 0;
+  grub_size_t curused;
+  struct grub_net_bootp_packet *bp;
+  grub_uint16_t bpsize;
+
+  bp = grub_pxe_get_cached (GRUB_PXENV_PACKET_TYPE_DHCP_DISCOVER, &bpsize);
+  if (bp && bpsize > 0)
+  {
+    grub_err_t res = miray_net_add_tagged_data(buffer, buffersize, &curused, MIRAY_NET_TAG_PXENV_DHCP_DISCOVER, bp, bpsize);
+    if (res != GRUB_ERR_NONE)
+      return res;
+
+    if (grub_sub(buffersize, curused, &buffersize))
+      return grub_error(GRUB_ERR_BAD_ARGUMENT, "buffersize adjust failed");
+
+    if (grub_add(sumused, curused, &sumused))
+      return grub_error(GRUB_ERR_BAD_ARGUMENT, "used size adjust failed");
+
+    buffer += curused;
+  }
+
+  bp = grub_pxe_get_cached (GRUB_PXENV_PACKET_TYPE_DHCP_ACK, &bpsize);
+  if (bp && bpsize > 0)
+  {
+    grub_err_t res = miray_net_add_tagged_data(buffer, buffersize, &curused, MIRAY_NET_TAG_PXENV_DHCP_ACK, bp, bpsize);
+    if (res != GRUB_ERR_NONE)
+      return res;
+
+    if (grub_sub(buffersize, curused, &buffersize))
+      return grub_error(GRUB_ERR_BAD_ARGUMENT, "buffersize adjust failed");
+
+    if (grub_add(sumused, curused, &sumused))
+      return grub_error(GRUB_ERR_BAD_ARGUMENT, "used size adjust failed");
+
+    buffer += curused;
+  }
+
+  bp = grub_pxe_get_cached (GRUB_PXENV_PACKET_TYPE_CACHED_REPLY, &bpsize);
+  if (bp && bpsize > 0)
+  {
+    grub_err_t res = miray_net_add_tagged_data(buffer, buffersize, &curused, MIRAY_NET_TAG_PXENV_CACHED_REPLY, bp, bpsize);
+    if (res != GRUB_ERR_NONE)
+      return res;
+
+    if (grub_sub(buffersize, curused, &buffersize))
+      return grub_error(GRUB_ERR_BAD_ARGUMENT, "buffersize adjust failed");
+
+    if (grub_add(sumused, curused, &sumused))
+      return grub_error(GRUB_ERR_BAD_ARGUMENT, "used size adjust failed");
+
+    buffer += curused;
+  }
+
+
+  if (bufferused)
+    *bufferused = sumused;
+
+  return GRUB_ERR_NONE;
+}
+
+
 
 static struct grub_preboot *fini_hnd;
 
