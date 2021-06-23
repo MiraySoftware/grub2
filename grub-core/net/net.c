@@ -32,6 +32,7 @@
 #include <grub/loader.h>
 #include <grub/bufio.h>
 #include <grub/kernel.h>
+#include <grub/safemath.h>
 #ifdef GRUB_MACHINE_EFI
 #include <grub/net/efi.h>
 #endif
@@ -2036,6 +2037,40 @@ grub_net_search_config_file (char *config)
 
   return GRUB_ERR_FILE_NOT_FOUND;
 }
+
+
+grub_err_t
+miray_net_add_tagged_data (grub_uint8_t * buffer, grub_size_t buffersize, grub_size_t *bufferused, grub_uint32_t tag, const void * tagdata, grub_uint32_t tagdatasize)
+{
+  grub_size_t neededsize = tagdatasize;
+
+  if (!buffer)
+    return grub_error(GRUB_ERR_BAD_ARGUMENT, "No buffer to store tag data");
+
+  if (tagdatasize > 0 && !tagdata)
+    return grub_error(GRUB_ERR_BAD_ARGUMENT, "Invalid tag data buffer");
+
+  if (grub_add(neededsize, sizeof(tag), &neededsize))
+    return grub_error(GRUB_ERR_BAD_ARGUMENT, "overflow");
+
+  if (grub_add(neededsize, sizeof(tagdatasize), &neededsize))
+    return grub_error(GRUB_ERR_BAD_ARGUMENT, "overflow");
+
+  if (buffersize < neededsize)
+    return grub_error(GRUB_ERR_BAD_ARGUMENT, "buffer too small");
+
+  *((grub_uint32_t *) &buffer[0]) = grub_cpu_to_le32(tag);
+  *((grub_uint32_t *) &buffer[4]) = grub_cpu_to_le32(tagdatasize);
+
+  if (tagdatasize > 0)
+    grub_memcpy(&buffer[8], tagdata, tagdatasize);
+
+  if (bufferused)
+    *bufferused = neededsize;
+
+  return GRUB_ERR_NONE;
+}
+
 
 static struct grub_preboot *fini_hnd;
 

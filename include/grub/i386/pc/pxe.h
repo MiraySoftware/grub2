@@ -285,7 +285,11 @@ int EXPORT_FUNC(grub_pxe_call) (int func, void * data, grub_uint32_t pxe_rm_entr
 extern struct grub_pxe_bangpxe *grub_pxe_pxenv;
 
 void *
-grub_pxe_get_cached (grub_uint16_t type);
+grub_pxe_get_cached (grub_uint16_t type, grub_uint16_t *size);
+
+
+grub_err_t
+miray_pc_pxe_get_buffer (grub_uint8_t * buffer, grub_size_t buffersize, grub_size_t * bufferused);
 
 #endif
 

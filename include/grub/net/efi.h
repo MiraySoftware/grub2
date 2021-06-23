@@ -154,4 +154,12 @@ extern grub_command_func_t grub_efi_net_add_addr;
 extern grub_command_func_t grub_efi_net_bootp;
 extern grub_command_func_t grub_efi_net_bootp6;
 
+grub_err_t
+EXPORT_FUNC (miray_efi_net_add_pxe_dhcp) (grub_uint8_t *buffer, grub_size_t buffersize, grub_size_t *bufferused,
+					  const struct grub_efi_pxe_mode * pxe_mode);
+
+
+grub_err_t
+miray_efi_net_pxe_get_buffer (grub_efi_handle_t hnd, grub_uint8_t * buffer, grub_size_t buffersize, grub_size_t * bufferused);
+
 #endif /* ! GRUB_NET_EFI_HEADER */
