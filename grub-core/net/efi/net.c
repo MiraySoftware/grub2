@@ -14,6 +14,7 @@
 #include <grub/charset.h>
 #include <grub/loader.h>
 #include <grub/term.h>
+#include <grub/safemath.h>
 
 GRUB_MOD_LICENSE ("GPLv3+");
 
@@ -1513,6 +1514,148 @@ grub_efi_net_boot_from_opa (void)
 
   return 0;
 }
+
+
+
+grub_err_t
+miray_efi_net_add_pxe_dhcp (grub_uint8_t *buffer, grub_size_t buffersize, grub_size_t *bufferused,
+			    const struct grub_efi_pxe_mode * pxe_mode)
+{
+  grub_size_t sumused = 0;
+  grub_size_t curused;
+
+  if (!buffer)
+    return grub_error(GRUB_ERR_BAD_ARGUMENT, "invalid buffer");
+
+  if (!pxe_mode)
+    return grub_error(GRUB_ERR_BAD_ARGUMENT, "no pxe mode");
+
+  if (pxe_mode->dhcp_discover_valid)
+  {
+    grub_err_t res = miray_net_add_tagged_data(buffer, buffersize, &curused,
+					       pxe_mode->using_ipv6 ?  MIRAY_NET_TAG_PXEBC_V6_DHCP_DISCOVER : MIRAY_NET_TAG_PXEBC_DHCP_DISCOVER,
+					       &pxe_mode->dhcp_discover, sizeof(grub_efi_pxe_packet_t));
+    if (res != GRUB_ERR_NONE)
+      return res;
+
+    if (grub_sub(buffersize, curused, &buffersize))
+      return grub_error(GRUB_ERR_BAD_ARGUMENT, "buffersize adjust failed");
+
+    if (grub_add(sumused, curused, &sumused))
+      return grub_error(GRUB_ERR_BAD_ARGUMENT, "used size adjust failed");
+
+    buffer += curused;
+  }
+
+  if (pxe_mode->dhcp_ack_received)
+  {
+    grub_err_t res = miray_net_add_tagged_data(buffer, buffersize, &curused,
+					       pxe_mode->using_ipv6 ?  MIRAY_NET_TAG_PXEBC_V6_DHCP_ACK : MIRAY_NET_TAG_PXEBC_DHCP_ACK,
+					       &pxe_mode->dhcp_ack, sizeof(grub_efi_pxe_packet_t));
+    if (res != GRUB_ERR_NONE)
+      return res;
+
+    if (grub_sub(buffersize, curused, &buffersize))
+      return grub_error(GRUB_ERR_BAD_ARGUMENT, "buffersize adjust failed");
+
+    if (grub_add(sumused, curused, &sumused))
+      return grub_error(GRUB_ERR_BAD_ARGUMENT, "used size adjust failed");
+
+    buffer += curused;
+  }
+
+  if (pxe_mode->proxy_offer_received)
+  {
+    grub_err_t res = miray_net_add_tagged_data(buffer, buffersize, &curused,
+					       pxe_mode->using_ipv6 ?  MIRAY_NET_TAG_PXEBC_V6_PROXY_OFFER :  MIRAY_NET_TAG_PXEBC_PROXY_OFFER, &pxe_mode->proxy_offer, sizeof(grub_efi_pxe_packet_t));
+    if (res != GRUB_ERR_NONE)
+      return res;
+
+    if (grub_sub(buffersize, curused, &buffersize))
+      return grub_error(GRUB_ERR_BAD_ARGUMENT, "buffersize adjust failed");
+
+    if (grub_add(sumused, curused, &sumused))
+      return grub_error(GRUB_ERR_BAD_ARGUMENT, "used size adjust failed");
+
+    buffer += curused;
+  }
+
+  if (pxe_mode->pxe_discover_valid)
+  {
+    grub_err_t res = miray_net_add_tagged_data(buffer, buffersize, &curused,
+					       pxe_mode->using_ipv6 ?  MIRAY_NET_TAG_PXEBC_V6_PXE_DISCOVER : MIRAY_NET_TAG_PXEBC_PXE_DISCOVER,
+					       &pxe_mode->pxe_discover, sizeof(grub_efi_pxe_packet_t));
+    if (res != GRUB_ERR_NONE)
+      return res;
+
+    if (grub_sub(buffersize, curused, &buffersize))
+      return grub_error(GRUB_ERR_BAD_ARGUMENT, "buffersize adjust failed");
+
+    if (grub_add(sumused, curused, &sumused))
+      return grub_error(GRUB_ERR_BAD_ARGUMENT, "used size adjust failed");
+
+    buffer += curused;
+  }
+
+  if (pxe_mode->pxe_reply_received)
+  {
+    grub_err_t res = miray_net_add_tagged_data(buffer, buffersize, &curused,
+					       pxe_mode->using_ipv6 ?  MIRAY_NET_TAG_PXEBC_V6_PXE_REPLY : MIRAY_NET_TAG_PXEBC_PXE_REPLY,
+					       &pxe_mode->pxe_reply, sizeof(grub_efi_pxe_packet_t));
+    if (res != GRUB_ERR_NONE)
+      return res;
+
+    if (grub_sub(buffersize, curused, &buffersize))
+      return grub_error(GRUB_ERR_BAD_ARGUMENT, "buffersize adjust failed");
+
+    if (grub_add(sumused, curused, &sumused))
+      return grub_error(GRUB_ERR_BAD_ARGUMENT, "used size adjust failed");
+
+    buffer += curused;
+  }
+
+  if (pxe_mode->pxe_bis_reply_received)
+  {
+    grub_err_t res = miray_net_add_tagged_data(buffer, buffersize, &curused,
+					       pxe_mode->using_ipv6 ?  MIRAY_NET_TAG_PXEBC_V6_PXE_BIS_REPLY : MIRAY_NET_TAG_PXEBC_PXE_BIS_REPLY,
+					       &pxe_mode->pxe_bis_reply, sizeof(grub_efi_pxe_packet_t));
+    if (res != GRUB_ERR_NONE)
+      return res;
+
+    if (grub_sub(buffersize, curused, &buffersize))
+      return grub_error(GRUB_ERR_BAD_ARGUMENT, "buffersize adjust failed");
+
+    if (grub_add(sumused, curused, &sumused))
+      return grub_error(GRUB_ERR_BAD_ARGUMENT, "used size adjust failed");
+
+    buffer += curused;
+  }
+
+  if (bufferused)
+    *bufferused = sumused;
+
+  if (sumused == 0)
+    return grub_error(GRUB_ERR_BAD_ARGUMENT, "no dhcp package found");;
+
+  return GRUB_ERR_NONE;
+}
+
+
+
+grub_err_t
+miray_efi_net_pxe_get_buffer (grub_efi_handle_t hnd __attribute__ ((unused)), grub_uint8_t * buffer, grub_size_t buffersize, grub_size_t * bufferused)
+{
+  grub_efi_pxe_t *pxe = NULL;
+
+  pxe = grub_efi_open_protocol (hnd, &pxe_io_guid,
+				GRUB_EFI_OPEN_PROTOCOL_GET_PROTOCOL);
+
+  if (!pxe)
+    return grub_error(GRUB_ERR_BAD_ARGUMENT, "No efi net pxe handle");
+
+  return miray_efi_net_add_pxe_dhcp(buffer, buffersize, bufferused, pxe->mode);
+}
+
 
 static char *
 grub_env_write_readonly (struct grub_env_var *var __attribute__ ((unused)),

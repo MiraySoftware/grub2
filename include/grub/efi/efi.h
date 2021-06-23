@@ -256,6 +256,9 @@ struct grub_net_card;
 grub_efi_handle_t
 grub_efinet_get_device_handle (struct grub_net_card *card);
 
+grub_err_t
+miray_efinet_pxe_get_buffer (grub_efi_handle_t hnd, grub_uint8_t * buffer, grub_size_t buffersize, grub_size_t * bufferused);
+
 struct grub_net;
 
 grub_efi_handle_t

@@ -951,6 +951,96 @@ grub_efinet_get_net_handle (struct grub_net * net)
   }
 }
 
+
+
+grub_err_t
+miray_efinet_pxe_get_buffer (grub_efi_handle_t hnd, grub_uint8_t * buffer, grub_size_t buffersize, grub_size_t * bufferused)
+{
+  if (grub_efi_net_config == grub_efi_net_config_real)
+  {
+    struct grub_net_card *card;
+    grub_efi_device_path_t *dp;
+
+    dp = grub_efi_get_device_path (hnd);
+    if (! dp)
+      return grub_error(GRUB_ERR_BAD_ARGUMENT, "No path for handle");
+
+    FOR_NET_CARDS (card)
+    {
+      grub_efi_device_path_t *cdp;
+      struct grub_efi_pxe *pxe;
+
+      if (card->driver != &efidriver)
+        continue;
+      cdp = grub_efi_get_device_path (card->efi_handle);
+      if (! cdp)
+        continue;
+      if (grub_efi_compare_device_paths (dp, cdp) != 0)
+        {
+	  grub_efi_device_path_t *ldp, *dup_dp, *dup_ldp;
+	  int match;
+
+	  /* EDK2 UEFI PXE driver creates pseudo devices with type IPv4/IPv6
+	     as children of Ethernet card and binds PXE and Load File protocols
+	     to it. Loaded Image Device Path protocol will point to these pseudo
+	     devices. We skip them when enumerating cards, so here we need to
+	     find matching MAC device.
+	   */
+	  ldp = grub_efi_find_last_device_path (dp);
+	  if (GRUB_EFI_DEVICE_PATH_TYPE (ldp) != GRUB_EFI_MESSAGING_DEVICE_PATH_TYPE
+	      || (GRUB_EFI_DEVICE_PATH_SUBTYPE (ldp) != GRUB_EFI_IPV4_DEVICE_PATH_SUBTYPE
+		  && GRUB_EFI_DEVICE_PATH_SUBTYPE (ldp) != GRUB_EFI_IPV6_DEVICE_PATH_SUBTYPE
+		  && GRUB_EFI_DEVICE_PATH_SUBTYPE (ldp) != GRUB_EFI_DNS_DEVICE_PATH_SUBTYPE
+		  && GRUB_EFI_DEVICE_PATH_SUBTYPE (ldp) != GRUB_EFI_URI_DEVICE_PATH_SUBTYPE))
+	    continue;
+	  dup_dp = grub_efi_duplicate_device_path (dp);
+	  if (!dup_dp)
+	    continue;
+
+	  if (GRUB_EFI_DEVICE_PATH_SUBTYPE (ldp) == GRUB_EFI_URI_DEVICE_PATH_SUBTYPE)
+	    {
+	      dup_ldp = grub_efi_find_last_device_path (dup_dp);
+	      dup_ldp->type = GRUB_EFI_END_DEVICE_PATH_TYPE;
+	      dup_ldp->subtype = GRUB_EFI_END_ENTIRE_DEVICE_PATH_SUBTYPE;
+	      dup_ldp->length = sizeof (*dup_ldp);
+	    }
+
+	  dup_ldp = grub_efi_find_last_device_path (dup_dp);
+	  if (GRUB_EFI_DEVICE_PATH_SUBTYPE (dup_ldp) == GRUB_EFI_DNS_DEVICE_PATH_SUBTYPE)
+	    {
+	      dup_ldp = grub_efi_find_last_device_path (dup_dp);
+	      dup_ldp->type = GRUB_EFI_END_DEVICE_PATH_TYPE;
+	      dup_ldp->subtype = GRUB_EFI_END_ENTIRE_DEVICE_PATH_SUBTYPE;
+	      dup_ldp->length = sizeof (*dup_ldp);
+	    }
+
+	  dup_ldp = grub_efi_find_last_device_path (dup_dp);
+	  dup_ldp->type = GRUB_EFI_END_DEVICE_PATH_TYPE;
+	  dup_ldp->subtype = GRUB_EFI_END_ENTIRE_DEVICE_PATH_SUBTYPE;
+	  dup_ldp->length = sizeof (*dup_ldp);
+	  match = grub_efi_compare_device_paths (dup_dp, cdp) == 0;
+	  grub_free (dup_dp);
+	  if (!match)
+	    continue;
+	}
+      pxe = grub_efi_open_protocol (hnd, &pxe_io_guid,
+				  GRUB_EFI_OPEN_PROTOCOL_GET_PROTOCOL);
+      if (!pxe)
+	return grub_error(GRUB_ERR_BAD_ARGUMENT, "No pxe found");
+
+
+      return miray_efi_net_add_pxe_dhcp(buffer, buffersize, bufferused, pxe->mode);
+    }
+
+    return grub_error(GRUB_ERR_BAD_ARGUMENT, "No pxe info found");
+  }
+  else
+  {
+    return miray_efi_net_pxe_get_buffer(hnd, buffer, buffersize, bufferused);
+  }
+}
+
+
 GRUB_MOD_INIT(efinet)
 {
   if (grub_efi_net_config)
