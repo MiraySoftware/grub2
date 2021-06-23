@@ -72,6 +72,19 @@ module = {
 
 
 module = {
+  name = boothelper_net;
+  common = miray/commands/boothelper_net.c;
+  common = miray/commands/boothelper_net_mbi.c;
+  common = miray/commands/boothelper_net_mbi2.c;
+
+  i386_pc = miray/commands/boothelper_net_bios.c;
+  efi = miray/commands/boothelper_net_efi.c;
+
+  enable = x86;
+};
+
+
+module = {
   name = lzmaio;
   common = miray/io/lzmaio.c;
   common = lib/LzmaDec.c;
