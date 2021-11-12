@@ -950,6 +950,7 @@ grub_script_execute_new_scope (const char *source, int argc, char **args)
   grub_err_t ret = 0;
   struct grub_script_scope new_scope;
   struct grub_script_scope *old_scope;
+  unsigned long saved_function_return = function_return;
 
   new_scope.argv.argc = argc;
   new_scope.argv.args = args;
@@ -961,6 +962,7 @@ grub_script_execute_new_scope (const char *source, int argc, char **args)
   ret = grub_script_execute_sourcecode (source);
 
   scope = old_scope;
+  function_return = saved_function_return;
   return ret;
 }
 
