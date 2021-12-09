@@ -765,15 +765,22 @@ grub_multiboot2_make_mbi (grub_uint32_t *target)
   grub_properly_aligned_t *mbistart;
   grub_err_t err;
   grub_size_t bufsize;
+  grub_size_t allocsize;
   grub_relocator_chunk_t ch;
 
   bufsize = grub_multiboot2_get_mbi_size ();
 
+  // We need to use some space for relocations, and we 
+  // currently use the pages directly following the MBI structure
+  // So allocate additional space for the MBI structure to make sure 
+  // that the space is unused
+  allocsize = ALIGN_UP(bufsize, 4096) + 8 * 4096;
+
   COMPILE_TIME_ASSERT (MULTIBOOT_TAG_ALIGN % sizeof (grub_properly_aligned_t) == 0);
 
   err = grub_relocator_alloc_chunk_align (grub_multiboot2_relocator, &ch,
-					  MBI_MIN_ADDR, UP_TO_TOP32 (bufsize),
-					  bufsize, MULTIBOOT_TAG_ALIGN,
+					  MBI_MIN_ADDR, UP_TO_TOP32 (allocsize),
+					  allocsize, MULTIBOOT_TAG_ALIGN,
 					  GRUB_RELOCATOR_PREFERENCE_NONE, 1);
   if (err)
     return err;
