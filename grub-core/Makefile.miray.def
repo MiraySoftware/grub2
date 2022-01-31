@@ -83,6 +83,23 @@ module = {
   enable = x86;
 };
 
+module = {
+  name = miray_module2_videoinfo;
+  cppflags = "-DGRUB_USE_MULTIBOOT2";
+
+  common = miray/commands/module_videoinfo.c;
+
+  enable = x86;
+};
+
+module = {
+  name = miray_module_videoinfo;
+
+  common = miray/commands/module_videoinfo.c;
+
+  enable = x86;
+};
+
 
 module = {
   name = lzmaio;
