@@ -55,3 +55,50 @@ copycont2:
 
 VARIABLE (grub_relocator_backward_end)
 
+/* assumes that the multiboot entry, the kernel image, any module and the relocator code were flushed
+   x0 -> function to jump to */
+FUNCTION(grub_relocator_disable_mmu)
+	/* we assume that the CurrentEL is >= 1 */
+	mrs x8, CurrentEL
+
+	/* retrieve SCTLR for the current EL */
+	cmp x8, #0xC
+	bne check_el2
+	mrs x9, SCTLR_EL3
+	b after_read
+check_el2:
+	cmp x8, #0x8
+	bne check_el1
+	mrs x9, SCTLR_EL2
+	b after_read
+check_el1:
+	mrs x9, SCTLR_EL1
+
+after_read:
+	/* disable I, C and M */
+	movn x10, #0x1005
+	and x9, x9, x10
+
+	/* update the SCTLR for the current EL and disable the existing exception vector */
+	cmp x8, #0xC
+	bne update_el2
+	msr VBAR_EL3, xzr
+	msr SCTLR_EL3, x9
+	b after_update
+update_el2:
+	cmp x8, #0x8
+	bne update_el1
+	msr VBAR_EL2, xzr
+	msr SCTLR_EL2, x9
+	b after_update
+update_el1:
+	msr VBAR_EL1, xzr
+	msr SCTLR_EL1, x9
+
+after_update:
+	dsb ish
+	isb sy
+
+	br x0
+
+	ret

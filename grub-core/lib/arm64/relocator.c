@@ -47,6 +47,8 @@ extern grub_uint8_t grub_relocator_backward_start;
 extern grub_uint8_t grub_relocator_backward_end;
 extern grub_uint32_t grub_relocator_check_endian;
 
+extern void grub_relocator_disable_mmu(grub_addr_t addr);
+
 #define REGW32_SIZEOF (2 * sizeof (grub_uint32_t))
 #define REGW64_SIZEOF (4 * sizeof (grub_uint32_t))
 #define JUMP_SIZEOF (2 * sizeof (grub_uint32_t))
@@ -195,6 +197,9 @@ grub_relocator32_boot (struct grub_relocator *rel,
   unsigned i;
   grub_addr_t vtarget;
 
+  /* note: the retrieved memory might not be executable depending on the (UEFI) environment,
+           so we need to call this dynamically created stub through a function that disables
+           the MMU for the current exception level */
   err = grub_relocator_alloc_chunk_align (rel, &ch, 0,
                       (0xffffffff - stateset_size)
                       + 1, stateset_size,
@@ -224,7 +229,7 @@ grub_relocator32_boot (struct grub_relocator *rel,
 
   grub_arch_sync_caches ((void *) relst, relsize);
 
-  ((void (*) (void))  (relst)) ();
+  grub_relocator_disable_mmu((grub_addr_t)relst);
 
   /* Not reached.  */
   return GRUB_ERR_NONE;
@@ -243,6 +248,9 @@ grub_relocator64_boot (struct grub_relocator *rel,
   grub_size_t stateset_size = 32 * REGW64_SIZEOF + JUMP_SIZEOF;
   unsigned i;
 
+  /* note: the retrieved memory might not be executable depending on the (UEFI) environment,
+           so we need to call this dynamically created stub through a function that disables
+           the MMU for the current exception level */
   err = grub_relocator_alloc_chunk_align (rel, &ch, 0,
                       (0xffffffff - stateset_size)
                       + 1, stateset_size,
@@ -266,7 +274,7 @@ grub_relocator64_boot (struct grub_relocator *rel,
 
   grub_arch_sync_caches ((void *) relst, relsize);
 
-  ((void (*) (void)) relst) ();
+  grub_relocator_disable_mmu((grub_addr_t)relst);
 
   /* Not reached.  */
   return GRUB_ERR_NONE;
