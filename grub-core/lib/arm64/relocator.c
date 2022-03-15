@@ -211,6 +211,10 @@ grub_relocator32_boot (struct grub_relocator *rel,
   
   write_jump (state.pc_reg, &ptr);
 
+  ptr = get_virtual_current_address(ch);
+
+  grub_arch_sync_caches(ptr, stateset_size);
+
   vtarget = (grub_addr_t) grub_map_memory (get_physical_target_address (ch),
 					   stateset_size);
 
@@ -251,7 +255,11 @@ grub_relocator64_boot (struct grub_relocator *rel,
   for (i = 0; i < 32; i++)
     write_reg64 (i, state.x[i], &ptr);
   write_jump (state.pc_reg, &ptr);
-  
+
+  ptr = get_virtual_current_address(ch);
+
+  grub_arch_sync_caches(ptr, stateset_size);
+
   err = grub_relocator_prepare_relocs (rel, get_physical_target_address(ch), &relst, &relsize);
   if (err)
     return err;
