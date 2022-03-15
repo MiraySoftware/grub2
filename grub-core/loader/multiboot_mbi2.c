@@ -36,6 +36,7 @@
 #include <grub/i18n.h>
 #include <grub/net.h>
 #include <grub/lib/cmdline.h>
+#include <grub/cache.h>
 
 #if defined (GRUB_MACHINE_EFI)
 #include <grub/efi/efi.h>
@@ -1093,6 +1094,8 @@ grub_multiboot2_make_mbi (grub_uint32_t *target)
 
   ((grub_uint32_t *) mbistart)[0] = (char *) ptrorig - (char *) mbistart;
   ((grub_uint32_t *) mbistart)[1] = 0;
+
+  grub_arch_sync_caches(mbistart, ((char *) ptrorig - (char *) mbistart) );
 
   return GRUB_ERR_NONE;
 }
