@@ -48,6 +48,9 @@
 #endif
 #include <grub/lockdown.h>
 #include <grub/safemath.h>
+#include <grub/cache.h>
+#include <grub/efi/efi.h>
+#include <grub/cpu/efi/memory.h>
 
 GRUB_MOD_LICENSE ("GPLv3+");
 
@@ -623,16 +626,17 @@ handle_image (struct grub_secureboot_chainloader_context *load_context)
    */
   section_alignment = context.section_alignment;
   if (section_alignment == 0)
-    section_alignment = 4096;
+    section_alignment = GRUB_EFI_PAGE_SIZE;
 
-  buffer_size = context.image_size + section_alignment;
+  buffer_size = ALIGN_UP(context.image_size + section_alignment, GRUB_EFI_PAGE_SIZE);
   grub_dprintf ("chain", "image size is %08"PRIxGRUB_UINT64_T", datasize is %08x\n",
 	       context.image_size, datasize);
 
-  efi_status = b->allocate_pool (GRUB_EFI_LOADER_DATA,
-                                 buffer_size, (void**)&buffer);
+  buffer = grub_efi_allocate_pages_real(GRUB_EFI_MAX_USABLE_ADDRESS, buffer_size / GRUB_EFI_PAGE_SIZE,
+                                        GRUB_EFI_ALLOCATE_MAX_ADDRESS,
+                                        GRUB_EFI_LOADER_CODE);
 
-  if (efi_status != GRUB_EFI_SUCCESS)
+  if (buffer == NULL)
     {
       grub_error (GRUB_ERR_OUT_OF_MEMORY, N_("out of memory"));
       goto error_exit;
@@ -645,7 +649,12 @@ handle_image (struct grub_secureboot_chainloader_context *load_context)
       goto error_exit;
     }
 
+  grub_update_mem_attrs (buffer, buffer_size, GRUB_MEM_ATTR_R | GRUB_MEM_ATTR_W, GRUB_MEM_ATTR_X);
+
   grub_memcpy (buffer_aligned, data, context.size_of_headers);
+
+  /* Flush the instruction cache for the region holding the image */
+  grub_arch_sync_caches ((void*)buffer, buffer_size);
 
   entry_point = image_address (buffer_aligned, context.image_size,
 			       context.entry_point);
@@ -836,6 +845,50 @@ handle_image (struct grub_secureboot_chainloader_context *load_context)
       goto error_exit;
     }
 
+  /*
+   * Now set the page permissions appropriately.
+   */
+  section = context.first_section;
+  for (i = 0; i < context.number_of_sections; i++, section++)
+  {
+     grub_efi_uint64_t set_attrs = GRUB_MEM_ATTR_R;
+     grub_efi_uint64_t clr_attrs = GRUB_MEM_ATTR_W | GRUB_MEM_ATTR_X;
+
+     /* Skip discardable sections. */
+     if (section->characteristics & GRUB_PE32_SCN_MEM_DISCARDABLE)
+        continue;
+
+     /* Skip sections that aren't marked readable. */
+     if (!(section->characteristics & GRUB_PE32_SCN_MEM_READ))
+        continue;
+
+     base = image_address(buffer_aligned, context.image_size,
+                          section->virtual_address);
+     end = image_address(buffer_aligned, context.image_size,
+                         section->virtual_address + section->virtual_size - 1);
+
+     grub_addr_t addr = (grub_addr_t)base;
+     // Align the length up to GRUB_EFI_PAGE_SIZE. This is required because
+     // platforms generally set memory attributes at page
+     // granularity, but the section length (unlike the section
+     // address) is not required to be aligned.
+     grub_uint64_t length = ALIGN_UP((grub_addr_t)end - (grub_addr_t)base + 1, GRUB_EFI_PAGE_SIZE);
+
+     if (section->characteristics & GRUB_PE32_SCN_MEM_WRITE)
+     {
+        set_attrs |= GRUB_MEM_ATTR_W;
+        clr_attrs &= ~GRUB_MEM_ATTR_W;
+     }
+
+     if (section->characteristics & GRUB_PE32_SCN_MEM_EXECUTE)
+     {
+        set_attrs |= GRUB_MEM_ATTR_X;
+        clr_attrs &= ~GRUB_MEM_ATTR_X;
+     }
+
+     grub_update_mem_attrs(addr, length, set_attrs, clr_attrs);
+  }
+
   li = grub_efi_get_loaded_image (grub_efi_image_handle);
   if (!li)
     {
@@ -862,14 +915,14 @@ handle_image (struct grub_secureboot_chainloader_context *load_context)
 
   grub_dprintf ("chain", "entry_point returned %ld\n", efi_status);
   grub_memcpy (li, &li_bak, sizeof (grub_efi_loaded_image_t));
-  efi_status = b->free_pool (buffer);
+  grub_efi_free_pages ((grub_efi_physical_address_t)buffer, buffer_size / GRUB_EFI_PAGE_SIZE);
 
   return 1;
 
 error_exit:
   grub_dprintf ("chain", "error_exit: grub_errno: %d\n", grub_errno);
   if (buffer)
-    b->free_pool (buffer);
+     grub_efi_free_pages ((grub_efi_physical_address_t)buffer, buffer_size / GRUB_EFI_PAGE_SIZE);
 
   return 0;
 }
