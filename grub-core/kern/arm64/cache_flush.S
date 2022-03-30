@@ -29,10 +29,10 @@
 // x1 - *end (exclusive)
 // x2 - line size
 FUNCTION(grub_arch_clean_dcache_range)
-	// Clean data cache for range to point-of-unification
+	// Clean data cache for range to point-of-coherency
 1:	cmp	x0, x1
 	b.ge	2f
-	dc	cvau, x0		// Clean Virtual Address to PoU
+	dc	cvac, x0		// Clean Virtual Address to PoC
 	add	x0, x0, x2		// Next line
 	b	1b
 2:	dsb	ish
