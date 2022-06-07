@@ -175,8 +175,8 @@ grub_efi_allocate_pages_real (grub_efi_physical_address_t address,
   if (status != GRUB_EFI_SUCCESS)
     {
       grub_dprintf ("efi",
-		    "allocate_pages(%d, %d, 0x%0lx, 0x%016lx) = 0x%016lx\n",
-		    alloctype, memtype, pages, address, status);
+		    "allocate_pages(%d, %d, 0x%0lx, 0x%016llx) = 0x%016lx\n",
+		    alloctype, memtype, (long unsigned int)pages, (long long unsigned int)address, (long unsigned int)status);
       grub_error (GRUB_ERR_OUT_OF_MEMORY, N_("out of memory"));
       return NULL;
     }
