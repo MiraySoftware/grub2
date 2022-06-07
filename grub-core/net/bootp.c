@@ -1337,7 +1337,7 @@ grub_dhcp6_session_add (struct grub_net_network_level_interface *iface,
   grub_dhcp6_session_t se;
   struct grub_datetime date;
   grub_err_t err;
-  grub_int32_t t = 0;
+  grub_int64_t t = 0;
 
   se = grub_malloc (sizeof (*se));
 
@@ -1350,7 +1350,7 @@ grub_dhcp6_session_add (struct grub_net_network_level_interface *iface,
 
   se->iface = iface;
   se->iaid = iaid;
-  se->transaction_id = t;
+  se->transaction_id = (grub_int32_t)t;
   se->start_time = grub_get_time_ms ();
   se->duid.type = grub_cpu_to_be16_compile_time (3) ;
   se->duid.hw_type = grub_cpu_to_be16_compile_time (1);
