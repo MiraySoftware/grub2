@@ -338,7 +338,7 @@ grub_cmd_linux (grub_command_t cmd __attribute__ ((unused)),
   grub_file_t file = 0;
   grub_err_t err;
   grub_off_t filelen;
-  grub_uint32_t align;
+  grub_uint32_t align = 1;
   void *kernel = NULL;
 
   grub_dl_ref (my_mod);
