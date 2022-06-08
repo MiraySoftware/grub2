@@ -35,8 +35,8 @@ GRUB_MOD_LICENSE ("GPLv3+");
 // Try to decode TESTSIZE bytes to see if file is lzma compressed
 #define TESTSIZE 100 
 
-static void *SzAlloc(void *p __attribute__((unused)), size_t size) { return grub_malloc(size); }
-static void SzFree(void *p __attribute__((unused)), void *address) { grub_free(address); }
+static void *SzAlloc(const ISzAlloc *p __attribute__((unused)), size_t size) { return grub_malloc(size); }
+static void SzFree(const ISzAlloc *p __attribute__((unused)), void *address) { grub_free(address); }
 static ISzAlloc g_Alloc = { SzAlloc, SzFree };
 
 struct grub_lzmaio {
