@@ -658,8 +658,8 @@ static const struct grub_install_image_target_desc image_targets[] =
 
 #include <grub/lib/LzmaEnc.h>
 
-static void *SzAlloc(void *p __attribute__ ((unused)), size_t size) { return xmalloc(size); }
-static void SzFree(void *p __attribute__ ((unused)), void *address) { free(address); }
+static void *SzAlloc(const struct ISzAlloc *p __attribute__ ((unused)), size_t size) { return xmalloc(size); }
+static void SzFree(const struct ISzAlloc *p __attribute__ ((unused)), void *address) { free(address); }
 static ISzAlloc g_Alloc = { SzAlloc, SzFree };
 
 static void
