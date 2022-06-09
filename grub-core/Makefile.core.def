@@ -821,6 +821,7 @@ module = {
 module = {
   name = boot;
   common = commands/boot.c;
+  common = lib/cmdline.c;
   i386_pc = lib/i386/pc/biosnum.c;
   enable = x86;
   enable = emu;
@@ -1814,7 +1815,6 @@ module = {
   emu = loader/emu/linux.c;
 
   common = loader/linux.c;
-  common = lib/cmdline.c;
   enable = noemu;
 
   efi = loader/efi/linux.c;
