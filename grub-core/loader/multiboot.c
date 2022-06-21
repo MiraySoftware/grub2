@@ -485,6 +485,10 @@ grub_cmd_module (grub_command_t cmd __attribute__ ((unused)),
     lowest_addr = ALIGN_UP (highest_load + 1048576, 4096);
 #endif
 
+#ifdef GRUB_USE_MULTIBOOT2
+   lowest_addr = 0x100000;
+#endif
+
   size = grub_file_size (file);
   if (size)
   {
