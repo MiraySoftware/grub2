@@ -351,7 +351,7 @@ grub_try_normal_prefix (const char *prefix)
     char *config;
     grub_err_t err = GRUB_ERR_FILE_NOT_FOUND;
     const char *net_search_cfg;
-    int disable_net_search = 0;
+    int disable_net_search = 1;
 
     net_search_cfg = grub_env_get ("feature_net_search_cfg");
     if (net_search_cfg && net_search_cfg[0] == 'n')
@@ -453,8 +453,8 @@ grub_cmd_normal (struct grub_command *cmd __attribute__ ((unused)),
     {
       /* Guess the config filename. */
       grub_err_t err;
-      err = grub_try_normal ("fw_path");
-      if (err == GRUB_ERR_FILE_NOT_FOUND)
+      //err = grub_try_normal ("fw_path");
+      //if (err == GRUB_ERR_FILE_NOT_FOUND)
         err = grub_try_normal ("prefix");
 #ifdef __powerpc__
       if (err == GRUB_ERR_FILE_NOT_FOUND)
