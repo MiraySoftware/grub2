@@ -24,6 +24,8 @@
 #include <grub/efi/efi.h>
 #include <grub/efi/pe32.h>
 #include <grub/efi/linux.h>
+#include <grub/video.h>
+#include <grub/env.h>
 
 #pragma GCC diagnostic push
 #pragma GCC diagnostic ignored "-Wcast-align"
@@ -132,6 +134,33 @@ grub_efi_check_nx_required (int *nx_required)
 
 typedef void (*handover_func) (void *, grub_efi_system_table_t *, void *);
 
+#define DEFAULT_VIDEO_MODE "auto"
+
+static grub_err_t
+linux_efi_set_video_mode (void)
+{
+  grub_err_t err;
+  const char *modevar;
+
+    {
+      modevar = grub_env_get ("gfxpayload");
+      if (! modevar || *modevar == 0)
+	err = grub_video_set_mode (DEFAULT_VIDEO_MODE, 0, 0);
+      else
+	{
+	  char *tmp;
+	  tmp = grub_xasprintf ("%s;" DEFAULT_VIDEO_MODE, modevar);
+	  if (! tmp)
+	    return grub_errno;
+	  err = grub_video_set_mode (tmp, 0, 0);
+	  grub_free (tmp);
+	}
+    }
+
+  return err;
+}
+
+
 grub_err_t
 grub_efi_linux_boot (grub_addr_t kernel_addr, grub_size_t kernel_size,
 		     grub_off_t handover_offset, void *kernel_params,
@@ -148,10 +177,15 @@ grub_efi_linux_boot (grub_addr_t kernel_addr, grub_size_t kernel_size,
   grub_uint64_t kernel_clear_attrs = stack_clear_attrs;
   grub_uint64_t attrs;
   int nx_required = 0;
+  struct grub_video_mode_info mode_info;
+  void *framebuffer;
 
 #ifdef __x86_64__
   offset = 512;
 #endif
+
+  linux_efi_set_video_mode();
+  grub_video_get_info_and_fini (&mode_info, &framebuffer);
 
   /*
    * Since the EFI loader is not calling the LoadImage() and StartImage()
