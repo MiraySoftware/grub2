@@ -76,12 +76,14 @@ make_header (grub_uint8_t *ptr,
   set_field (head->devminor, 0);
   set_field (head->rdevmajor, 0);
   set_field (head->rdevminor, 0);
-  set_field (head->namesize, len);
+  set_field (head->namesize, len + 1);
   set_field (head->check, 0);
   optr = ptr;
   ptr += sizeof (struct newc_head);
   grub_memcpy (ptr, name, len);
   ptr += len;
+  *ptr = '\0';
+  ptr++;
   oh = ALIGN_UP_OVERHEAD (ptr - optr, 4);
   grub_memset (ptr, 0, oh);
   ptr += oh;
@@ -113,11 +115,16 @@ insert_dir (const char *name, struct dir **root,
       if (!*ce)
 	break;
 
+      cur = NULL;
+#if 0
+   // This code should cache the already allocated directories, 
+   // But is somewhat broken, and linux does not care if we add multiple dir entries for the same directory
       for (cur = *root; cur; cur = cur->next)
 	if (grub_memcmp (cur->name, cb, ce - cb)
 	    && cur->name[ce - cb] == 0)
 	  break;
       if (!cur)
+#endif
 	{
 	  struct dir *n;
 	  n = grub_zalloc (sizeof (*n));
@@ -133,7 +140,7 @@ insert_dir (const char *name, struct dir **root,
 	    }
 	  if (grub_add (*size,
 		        ALIGN_UP ((ce - (char *) name)
-				  + sizeof (struct newc_head), 4),
+				  + sizeof (struct newc_head) + 1, 4),
 			size))
 	    {
 	      grub_error (GRUB_ERR_OUT_OF_RANGE, N_("overflow is detected"));
@@ -193,7 +200,7 @@ grub_initrd_init (int argc, char *argv[],
 		}
 	      name_len = grub_strlen (initrd_ctx->components[i].newc_name);
 	      if (grub_add (initrd_ctx->size,
-			    ALIGN_UP (sizeof (struct newc_head) + name_len, 4),
+			    ALIGN_UP (sizeof (struct newc_head) + name_len + 1, 4),
 			    &initrd_ctx->size) ||
 		  grub_add (initrd_ctx->size, dir_size, &initrd_ctx->size))
 		goto overflow;
@@ -205,7 +212,7 @@ grub_initrd_init (int argc, char *argv[],
 	{
 	  if (grub_add (initrd_ctx->size,
 			ALIGN_UP (sizeof (struct newc_head)
-				  + sizeof ("TRAILER!!!") - 1, 4),
+				  + sizeof ("TRAILER!!!"), 4),
 			&initrd_ctx->size))
 	    goto overflow;
 	  free_dir (root);
@@ -233,7 +240,7 @@ grub_initrd_init (int argc, char *argv[],
       initrd_ctx->size = ALIGN_UP (initrd_ctx->size, 4);
       if (grub_add (initrd_ctx->size,
 		    ALIGN_UP (sizeof (struct newc_head)
-			      + sizeof ("TRAILER!!!") - 1, 4),
+			      + sizeof ("TRAILER!!!"), 4),
 		    &initrd_ctx->size))
 	goto overflow;
       free_dir (root);
@@ -268,6 +275,51 @@ grub_initrd_close (struct grub_linux_initrd_context *initrd_ctx)
   grub_free (initrd_ctx->components);
   initrd_ctx->components = 0;
 }
+
+
+#define MIN(a, b) \
+  ({ typeof (a) _a = (a); \
+     typeof (b) _b = (b); \
+     _a < _b ? _a : _b; })
+
+#define BOUNCE_BUFFER_MAX 0x1000000ull
+
+static grub_ssize_t
+read(grub_file_t file, grub_uint8_t *bufp, grub_size_t len)
+{
+  grub_ssize_t bufpos = 0;
+  static grub_size_t bbufsz = 0;
+  static char *bbuf = NULL;
+
+  if (bbufsz == 0)
+    bbufsz = MIN(BOUNCE_BUFFER_MAX, len);
+
+  while (!bbuf && bbufsz)
+    {
+      bbuf = grub_malloc(bbufsz);
+      if (!bbuf)
+	bbufsz >>= 1;
+    }
+  if (!bbuf)
+    grub_error (GRUB_ERR_OUT_OF_MEMORY, N_("cannot allocate bounce buffer"));
+
+  while (bufpos < (long long)len)
+    {
+      grub_ssize_t sz;
+
+      sz = grub_file_read (file, bbuf, MIN(bbufsz, len - bufpos));
+      if (sz < 0)
+	return sz;
+      if (sz == 0)
+	break;
+
+      grub_memcpy(bufp + bufpos, bbuf, sz);
+      bufpos += sz;
+    }
+
+  return bufpos;
+}
+
 
 grub_err_t
 grub_initrd_load (struct grub_linux_initrd_context *initrd_ctx,
@@ -312,7 +364,7 @@ grub_initrd_load (struct grub_linux_initrd_context *initrd_ctx,
 	}
 
       cursize = initrd_ctx->components[i].size;
-      if (grub_file_read (initrd_ctx->components[i].file, ptr, cursize)
+      if (read (initrd_ctx->components[i].file, ptr, cursize)
 	  != cursize)
 	{
 	  if (!grub_errno)
