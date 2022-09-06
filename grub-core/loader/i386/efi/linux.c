@@ -30,6 +30,7 @@
 #include <grub/cpu/efi/memory.h>
 #include <grub/tpm.h>
 #include <grub/safemath.h>
+#include <grub/linux.h>
 
 GRUB_MOD_LICENSE ("GPLv3+");
 
@@ -197,41 +198,6 @@ grub_linuxefi_unload (void *data)
 
 #define BOUNCE_BUFFER_MAX 0x1000000ull
 
-static grub_ssize_t
-read(grub_file_t file, grub_uint8_t *bufp, grub_size_t len)
-{
-  grub_ssize_t bufpos = 0;
-  static grub_size_t bbufsz = 0;
-  static char *bbuf = NULL;
-
-  if (bbufsz == 0)
-    bbufsz = MIN(BOUNCE_BUFFER_MAX, len);
-
-  while (!bbuf && bbufsz)
-    {
-      bbuf = grub_malloc(bbufsz);
-      if (!bbuf)
-	bbufsz >>= 1;
-    }
-  if (!bbuf)
-    grub_error (GRUB_ERR_OUT_OF_MEMORY, N_("cannot allocate bounce buffer"));
-
-  while (bufpos < (long long)len)
-    {
-      grub_ssize_t sz;
-
-      sz = grub_file_read (file, bbuf, MIN(bbufsz, len - bufpos));
-      if (sz < 0)
-	return sz;
-      if (sz == 0)
-	break;
-
-      grub_memcpy(bufp + bufpos, bbuf, sz);
-      bufpos += sz;
-    }
-
-  return bufpos;
-}
 
 #define LOW_U32(val) ((grub_uint32_t)(((grub_addr_t)(val)) & 0xffffffffull))
 #define HIGH_U32(val) ((grub_uint32_t)(((grub_addr_t)(val) >> 32) & 0xffffffffull))
@@ -239,13 +205,12 @@ read(grub_file_t file, grub_uint8_t *bufp, grub_size_t len)
 static grub_err_t
 grub_cmd_initrd (grub_command_t cmd, int argc, char *argv[])
 {
-  grub_file_t *files = 0;
-  int i, nfiles = 0;
   grub_size_t size = 0;
-  grub_uint8_t *ptr;
   struct grub_linuxefi_context *context = (struct grub_linuxefi_context *) cmd->data;
   struct linux_kernel_params *params;
   void *initrd_mem = 0;
+  struct grub_linux_initrd_context initrd_ctx = { 0, 0, 0 };
+
 
   if (argc == 0)
     {
@@ -261,22 +226,10 @@ grub_cmd_initrd (grub_command_t cmd, int argc, char *argv[])
 
   params = context->params;
 
-  files = grub_calloc (argc, sizeof (files[0]));
-  if (!files)
+  if (grub_initrd_init (argc, argv, &initrd_ctx))
     goto fail;
 
-  for (i = 0; i < argc; i++)
-    {
-      files[i] = grub_file_open (argv[i], GRUB_FILE_TYPE_LINUX_INITRD | GRUB_FILE_TYPE_NO_DECOMPRESS);
-      if (! files[i])
-        goto fail;
-      nfiles++;
-      if (grub_add (size, ALIGN_UP (grub_file_size (files[i]), 4), &size))
-	{
-	  grub_error (GRUB_ERR_OUT_OF_RANGE, N_("overflow is detected"));
-	  goto fail;
-	}
-    }
+  size = grub_get_initrd_size (&initrd_ctx);
 
   grub_dprintf ("linux", "Trying to allocate initrd mem\n");
   initrd_mem = kernel_alloc(INITRD_MEM, size, GRUB_EFI_LOADER_DATA,
@@ -292,22 +245,8 @@ grub_cmd_initrd (grub_command_t cmd, int argc, char *argv[])
   params->ext_ramdisk_image = HIGH_U32(initrd_mem);
 #endif
 
-  ptr = initrd_mem;
-
-  for (i = 0; i < nfiles; i++)
-    {
-      grub_ssize_t cursize = grub_file_size (files[i]);
-      if (read (files[i], ptr, cursize) != cursize)
-        {
-          if (!grub_errno)
-            grub_error (GRUB_ERR_FILE_READ_ERROR, N_("premature end of file %s"),
-                        argv[i]);
-          goto fail;
-        }
-      ptr += cursize;
-      grub_memset (ptr, 0, ALIGN_UP_OVERHEAD (cursize, 4));
-      ptr += ALIGN_UP_OVERHEAD (cursize, 4);
-    }
+  if (grub_initrd_load (&initrd_ctx, argv, initrd_mem))
+    goto fail;
 
   kernel_free(context->initrd_mem, params->ramdisk_size);
 
@@ -315,9 +254,7 @@ grub_cmd_initrd (grub_command_t cmd, int argc, char *argv[])
   params->ramdisk_size = size;
 
  fail:
-  for (i = 0; i < nfiles; i++)
-    grub_file_close (files[i]);
-  grub_free (files);
+  grub_initrd_close (&initrd_ctx);
 
   if (initrd_mem && grub_errno)
     kernel_free (initrd_mem, size);
