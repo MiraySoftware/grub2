@@ -33,10 +33,21 @@
 
 GRUB_MOD_LICENSE ("GPLv3+");
 
+// The ConsoleOutDevice is not specified in the UEFI spec,
+// but it is defined in the intel uefi code.
+// This is usually only set on a real GOP device,
+// so it can be used to ignore ConSplitter GOP devices
+#define GRUB_EFI_CONSOLE_OUT_DEVICE_GUID	\
+  { 0xd3b36f2c, 0xd551, 0x11d4, \
+    { 0x9a, 0x46, 0x0, 0x90, 0x27, 0x3f, 0xc1, 0x4d } \
+  }
+
 static grub_efi_guid_t graphics_output_guid = GRUB_EFI_GOP_GUID;
 static grub_efi_guid_t active_edid_guid = GRUB_EFI_EDID_ACTIVE_GUID;
 static grub_efi_guid_t discovered_edid_guid = GRUB_EFI_EDID_DISCOVERED_GUID;
 static grub_efi_guid_t efi_var_guid = GRUB_EFI_GLOBAL_VARIABLE_GUID;
+static grub_efi_guid_t device_path_guid = GRUB_EFI_DEVICE_PATH_GUID;
+static grub_efi_guid_t console_out_device_guid = GRUB_EFI_CONSOLE_OUT_DEVICE_GUID;
 static struct grub_efi_gop *gop;
 static unsigned old_mode;
 static int restore_needed;
@@ -76,6 +87,43 @@ check_protocol (void)
       grub_dprintf ("video", "GOP: no handles\n");
       return 0;
     }
+
+  // First try to find a GOP device with a device path
+  for (i = 0; i < num_handles; i++)
+    {
+      gop_handle = handles[i];
+      if (grub_efi_test_protocol (gop_handle, &device_path_guid) != GRUB_EFI_SUCCESS)
+         continue;
+      gop = grub_efi_open_protocol (gop_handle, &graphics_output_guid,
+				    GRUB_EFI_OPEN_PROTOCOL_GET_PROTOCOL);
+      grub_video_gop_iterate (check_protocol_hook, &have_usable_mode);
+      if (have_usable_mode)
+	{
+	  grub_dprintf ("video", "GOP: found usable mode\n");
+	  grub_free (handles);
+	  return 1;
+	}
+    }
+
+  // First try to find a GOP device that also has a ConsoleOutProtocol
+  // This way we can avoid ConSplitter GOP devices which might not
+  // set the framebuffer pointer
+  for (i = 0; i < num_handles; i++)
+    {
+      gop_handle = handles[i];
+      if (grub_efi_test_protocol (gop_handle, &console_out_device_guid) != GRUB_EFI_SUCCESS)
+         continue;
+      gop = grub_efi_open_protocol (gop_handle, &graphics_output_guid,
+				    GRUB_EFI_OPEN_PROTOCOL_GET_PROTOCOL);
+      grub_video_gop_iterate (check_protocol_hook, &have_usable_mode);
+      if (have_usable_mode)
+	{
+	  grub_dprintf ("video", "GOP: found usable mode\n");
+	  grub_free (handles);
+	  return 1;
+	}
+    }
+
 
   for (i = 0; i < num_handles; i++)
     {
