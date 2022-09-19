@@ -131,6 +131,24 @@ grub_efi_open_protocol (grub_efi_handle_t handle,
   return interface;
 }
 
+
+grub_efi_status_t
+grub_efi_test_protocol (grub_efi_handle_t handle,
+			grub_guid_t *protocol)
+{
+  grub_efi_boot_services_t *b;
+  grub_efi_status_t status;
+
+  b = grub_efi_system_table->boot_services;
+  status = b->open_protocol (handle,
+		       protocol,
+		       0,
+		       grub_efi_image_handle,
+		       0,
+		       GRUB_EFI_OPEN_PROTOCOL_TEST_PROTOCOL);
+  return status;
+}
+
 grub_efi_status_t
 grub_efi_close_protocol (grub_efi_handle_t handle, grub_guid_t *protocol)
 {
