@@ -125,6 +125,7 @@ sun_partition_map_iterate (grub_disk_t disk,
 		  * grub_be_to_cpu16 (block.sun_block.nsect));
       p.len = grub_be_to_cpu32 (desc->num_sectors);
       p.number = p.index = partnum;
+      p.active = 0;
       if (p.len)
 	{
 	  if (hook (disk, &p, hook_data))

@@ -100,6 +100,7 @@ dfly_partition_map_iterate (grub_disk_t disk,
       part.number = partno;
       part.start = grub_le_to_cpu64 (dpart.boffset) >> GRUB_DISK_SECTOR_BITS;
       part.len = grub_le_to_cpu64 (dpart.bsize) >> GRUB_DISK_SECTOR_BITS;
+      part.active = 0;
 
       /* This is counter-intuitive, but part.offset and sector have
        * the same type, and offset (NOT part.offset) is guaranteed

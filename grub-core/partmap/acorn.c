@@ -126,6 +126,7 @@ acorn_partition_map_iterate (grub_disk_t disk,
       part.len = map[i].size;
       part.offset = 6;
       part.number = part.index = i;
+      part.active = 0;
 
       if (hook (disk, &part, hook_data))
 	return grub_errno;
