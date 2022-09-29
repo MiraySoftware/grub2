@@ -153,6 +153,7 @@ amiga_partition_map_iterate (grub_disk_t disk,
       part.number = partno;
       part.index = 0;
       part.partmap = &grub_amiga_partition_map;
+      part.active = 0;
 
       if (hook (disk, &part, hook_data))
 	return grub_errno;

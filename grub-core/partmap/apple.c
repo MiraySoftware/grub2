@@ -156,6 +156,7 @@ apple_partition_map_iterate (grub_disk_t disk,
       part.offset = pos;
       part.index = partno;
       part.number = partno;
+      part.active = 0;
 
       grub_dprintf ("partition",
 		    "partition %d: name %s, type %s, start 0x%x, len 0x%x\n",

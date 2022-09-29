@@ -40,6 +40,7 @@ plan_partition_map_iterate (grub_disk_t disk,
 
   p.partmap = &grub_plan_partition_map;
   p.msdostype = 0;
+  p.active = 0;
 
   for (p.number = 0; ; p.number++)
     {
