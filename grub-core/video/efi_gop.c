@@ -428,7 +428,7 @@ grub_video_gop_setup (unsigned int width, unsigned int height,
   unsigned bpp;
   int found = 0;
   int canKeep = 0;
-  int useEdidPrefereed = 0;
+  int usePrefereed = 0;
   int preferEdid = 0;
   unsigned long long best_volume = 0;
   unsigned int preferred_width = 0, preferred_height = 0;
@@ -441,16 +441,38 @@ grub_video_gop_setup (unsigned int width, unsigned int height,
 
   if (width == 0 && height == 0)
     {
+      int hasEdidPreferred = 0;
       err = grub_gop_get_preferred_mode (&preferred_width, &preferred_height);
+      if (!err)
+	hasEdidPreferred = 1;
+#if !defined(__i386__) && !defined(__x86_64__)
+      else
+	{
+	  // No edid provided, prefer first entry if it is bigger than the min 800x600
+	  grub_efi_uintn_t size;
+	  grub_efi_status_t status;
+	   
+	  status = efi_call_4 (gop->query_mode, gop, 0, &size, &info);
+	  if (!status && info->width > 800 && info->height > 600)
+	    {
+	      preferred_width = info->width;
+	      preferred_height = info->height;
+	      info = 0;
+	      grub_errno = err = GRUB_ERR_NONE;
+	      usePrefereed = 1;
+	    }
+	}
+#endif
+
       if (err || preferred_width >= 4096 || preferred_height >= 4096)
 	{
 	  preferred_width = 800;
 	  preferred_height = 600;
 	  grub_errno = GRUB_ERR_NONE;
 	}
-      else if (preferEdid)
+      else if (preferEdid && hasEdidPreferred)
 	{
-	  useEdidPrefereed = 1;
+	  usePrefereed = 1;
 	}
     }
 
@@ -470,7 +492,7 @@ grub_video_gop_setup (unsigned int width, unsigned int height,
 	}
     }
  
-  if (!found || useEdidPrefereed)
+  if (!found || usePrefereed)
     {
       unsigned mode;
       grub_dprintf ("video", "GOP: %d modes detected\n", gop->mode->max_mode);
@@ -529,7 +551,7 @@ grub_video_gop_setup (unsigned int width, unsigned int height,
 	    found = 1;
 	  }
 
-	  if (useEdidPrefereed)
+	  if (usePrefereed)
 	  {
 	    /* If we want autoselect and have an exact match for the prefereed mode, then use it */
 	    if (info->width == preferred_width && info->height == preferred_height)
