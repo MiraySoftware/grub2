@@ -28,6 +28,7 @@
 #include <grub/efi/api.h>
 #include <grub/efi/efi.h>
 #include <grub/efi/uga_draw.h>
+#include <grub/efi/graphics_output.h>
 #include <grub/pci.h>
 
 GRUB_MOD_LICENSE ("GPLv3+");
@@ -174,6 +175,73 @@ find_framebuf (grub_uint64_t *fb_base, grub_uint32_t *line_len)
   grub_pci_iterate (find_card, &ctx);
   return ctx.found;
 }
+
+
+static int
+grub_video_iterate_gop_modes(struct grub_efi_gop *gop, int * have_usable_mode)
+{
+  unsigned mode;
+
+  for (mode = 0; mode < gop->mode->max_mode; mode++)
+    {
+      grub_efi_uintn_t size;
+      grub_efi_status_t status;
+      struct grub_efi_gop_mode_info *info = NULL;
+
+      status = efi_call_4 (gop->query_mode, gop, mode, &size, &info);
+
+      if (status)
+	{
+	  info = 0;
+	  continue;
+	}
+
+      *have_usable_mode = 1;
+      return 1;
+    }
+  return 0;
+}
+
+
+static grub_efi_guid_t graphics_output_guid = GRUB_EFI_GOP_GUID;
+
+static int
+check_gop_protocol (void)
+{
+  grub_efi_handle_t *handles;
+  grub_efi_uintn_t num_handles, i;
+  int have_usable_mode = 0;
+  grub_efi_handle_t gop_handle;
+  struct grub_efi_gop *gop;
+
+  handles = grub_efi_locate_handle (GRUB_EFI_BY_PROTOCOL,
+				    &graphics_output_guid, NULL, &num_handles);
+  if (!handles || num_handles == 0)
+    {
+      grub_dprintf ("video", "GOP: no handles\n");
+      return 0;
+    }
+
+  for (i = 0; i < num_handles; i++)
+    {
+      gop_handle = handles[i];
+      gop = grub_efi_open_protocol (gop_handle, &graphics_output_guid,
+				    GRUB_EFI_OPEN_PROTOCOL_GET_PROTOCOL);
+      grub_video_iterate_gop_modes (gop, &have_usable_mode);
+      if (have_usable_mode)
+	{
+	  grub_dprintf ("video", "GOP: found usable mode\n");
+	  grub_free (handles);
+	  return 1;
+	}
+    }
+
+  gop = 0;
+  gop_handle = 0;
+
+  return 0;
+}
+
 
 static int
 check_protocol (void)
@@ -366,7 +434,9 @@ static struct grub_video_adapter grub_video_uga_adapter =
 
 GRUB_MOD_INIT(efi_uga)
 {
-  if (check_protocol ())
+  // Some mainboards implement both uga and gop
+  // In that case assume that the uga interface is only a filter over the gop interface and ignore it
+  if (!check_gop_protocol() && check_protocol ())
     grub_video_register (&grub_video_uga_adapter);
 }
 
