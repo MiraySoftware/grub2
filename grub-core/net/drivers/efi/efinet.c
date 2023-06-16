@@ -734,6 +734,7 @@ grub_efi_net_config_real (grub_efi_handle_t hnd, char **device,
 {
   struct grub_net_card *card;
   grub_efi_device_path_t *dp, *ldp = NULL;
+  struct grub_net_network_level_interface *inter;
 
   dp = grub_efi_get_device_path (hnd);
   if (! dp)
@@ -850,12 +851,23 @@ grub_efi_net_config_real (grub_efi_handle_t hnd, char **device,
     else
       {
 	grub_dprintf ("efinet", "using ipv4 and dhcp\n");
-	grub_net_configure_by_dhcp_ack (card->name, card, 0,
+	inter = grub_net_configure_by_dhcp_ack (card->name, card, 0,
 					(struct grub_net_bootp_packet *)
 					packet_buf,
 					packet_bufsz,
 					1, device, path);
+
+	if (inter && pxe && pxe_mode && pxe_mode->proxy_offer_received)
+	{
+	  /* Boot server PXE options add and override boot file/server */
+	  grub_net_process_dhcp_ack (inter,
+				     (struct grub_net_bootp_packet *)
+				     &pxe_mode->proxy_offer,
+				     sizeof (pxe_mode->proxy_offer),
+				     1, device, path);
+	}
 	grub_dprintf ("efinet", "device: `%s' path: `%s'\n", *device, *path);
+
       }
 
     if (nb)
