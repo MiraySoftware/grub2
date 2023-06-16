@@ -1,2 +1,7 @@
 AutoGen definitions Makefile.tpl;
 
+module = {
+  name = lzmaio;
+  common = miray/io/lzmaio.c;
+  common = lib/LzmaDec.c;
+};
