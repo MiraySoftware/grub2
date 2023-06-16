@@ -370,7 +370,7 @@ grub_main (void)
   grub_boot_time ("After machine init.");
 
   /* This breaks flicker-free boot on EFI systems, so disable it there. */
-#ifndef GRUB_MACHINE_EFI
+#if 0 // Miray change: Also disable for bios boot
   /* Hello.  */
   grub_setcolorstate (GRUB_TERM_COLOR_HIGHLIGHT);
   grub_printf ("Welcome to GRUB!\n\n");
