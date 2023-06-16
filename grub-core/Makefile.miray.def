@@ -18,3 +18,13 @@ module = {
   i386_pc = miray/commands/boothelper_bios.c;
   efi = miray/commands/boothelper_efi.c;
 };
+
+module = {
+  name = boothelper_net;
+  common = miray/commands/boothelper_net.c;
+
+  i386_pc = miray/commands/boothelper_net_bios.c;
+  efi = miray/commands/boothelper_net_efi.c;
+
+  enable = x86;
+};
