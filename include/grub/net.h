@@ -557,6 +557,12 @@ grub_net_configure_by_dhcpv6_reply (const char *name,
 				    grub_size_t size,
 				    int is_def, char **device, char **path);
 
+void
+grub_net_process_dhcp_ack (struct grub_net_network_level_interface *inter,
+			   const struct grub_net_bootp_packet *bp,
+			   grub_size_t size,
+			   int is_def, char **device, char **path);
+
 int
 grub_ipv6_get_masksize(grub_uint16_t *mask);
 
