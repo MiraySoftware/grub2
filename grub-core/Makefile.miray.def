@@ -52,3 +52,10 @@ module = {
   common = miray/bootscreen/miray_text_screen.c;
   common = miray/bootscreen/miray_bootscreen.c;
 };
+
+module = {
+  name = miray_gfx;
+  common = miray/bootscreen/miray_gfx_main.c;
+  common = miray/bootscreen/miray_gfx_screen.c;
+  common = miray/bootscreen/gui_activity_bar.c;
+};
