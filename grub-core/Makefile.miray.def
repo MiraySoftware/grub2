@@ -5,3 +5,8 @@ module = {
   common = miray/io/lzmaio.c;
   common = lib/LzmaDec.c;
 };
+
+module = {
+  name = zzio;
+  common = miray/io/zzio.c;
+};
