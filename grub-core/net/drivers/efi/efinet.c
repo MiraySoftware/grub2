@@ -877,6 +877,15 @@ grub_efi_net_config_real (grub_efi_handle_t hnd, char **device,
 						packet_bufsz,
 						1, device, path);
 
+	if (inter && pxe && pxe_mode && pxe_mode->proxy_offer_received)
+	{
+	  /* Boot server PXE options add and override boot file/server */
+	  grub_net_process_dhcp_ack (inter,
+				     (struct grub_net_bootp_packet *)
+				     &pxe_mode->proxy_offer,
+				     sizeof (pxe_mode->proxy_offer),
+				     1, device, path);
+	}
 	grub_dprintf ("efinet", "device: `%s' path: `%s'\n", *device, *path);
 	if (inter != NULL)
 	  {
