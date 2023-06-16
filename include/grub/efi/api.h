@@ -617,7 +617,7 @@ typedef grub_efi_uint64_t grub_efi_lba_t;
 typedef grub_efi_uintn_t grub_efi_tpl_t;
 typedef grub_efi_uint8_t grub_efi_mac_address_t[32];
 typedef grub_efi_uint8_t grub_efi_ipv4_address_t[4];
-typedef grub_efi_uint8_t grub_efi_ipv6_address_t[16];
+typedef grub_efi_uint8_t grub_efi_ipv6_address_t[16]  __attribute__ ((aligned(4)));
 typedef union
 {
   grub_efi_uint32_t addr[4];
@@ -1686,6 +1686,7 @@ typedef struct grub_efi_pxe_mode
   grub_efi_boolean_t make_callbacks;
   grub_efi_uint8_t ttl;
   grub_efi_uint8_t tos;
+  grub_uint8_t unused;
   grub_efi_ip_address_t station_ip;
   grub_efi_ip_address_t subnet_mask;
   grub_efi_pxe_packet_t dhcp_discover;
