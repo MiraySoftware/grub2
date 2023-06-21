@@ -33,3 +33,13 @@ module = {
    name = miray_boottime;
    common = miray/commands/boottime.c;
 };
+
+module = {
+  name = miray_proc_videoinfo;
+
+  common = miray/commands/procentry_videoinfo.c;
+
+  enable = x86;
+  enable = arm_efi;
+  enable = arm64_efi;
+};
