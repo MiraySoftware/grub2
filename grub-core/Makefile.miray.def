@@ -59,3 +59,10 @@ module = {
   common = miray/bootscreen/miray_gfx_screen.c;
   common = miray/bootscreen/gui_activity_bar.c;
 };
+
+module = {
+  name = miray_memobj;
+  common = miray/commands/miray_cmd_efi_memobj.c;
+
+  enable = efi;
+};
