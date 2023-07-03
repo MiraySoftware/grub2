@@ -44,6 +44,7 @@
 #include <grub/i386/macho.h>
 #endif
 #include <grub/lockdown.h>
+#include <grub/safemath.h>
 
 GRUB_MOD_LICENSE ("GPLv3+");
 
@@ -932,6 +933,50 @@ grub_secureboot_chainloader_boot (void *context)
   return grub_errno;
 }
 
+
+/* Private copy of grub_utf8_to_utf16 from charset.h.
+   this version does not allow surrogates */
+static inline grub_size_t
+grub_cmd_chainloader_utf8_to_ucs2 (grub_uint16_t *dest, grub_size_t destsize,
+		    const grub_uint8_t *src, grub_size_t srcsize)
+{
+  grub_uint16_t *p = dest;
+  int count = 0;
+  grub_uint32_t code = 0;
+
+  while (srcsize && destsize)
+    {
+      int was_count = count;
+      if (srcsize != (grub_size_t)-1)
+	srcsize--;
+      if (!grub_utf8_process (*src++, &code, &count))
+	{
+	  code = '?';
+	  count = 0;
+	  /* Character c may be valid, don't eat it.  */
+	  if (was_count)
+	    src--;
+	}
+      if (count != 0)
+	continue;
+      if (code == 0)
+	break;
+      if (code >= GRUB_UCS2_LIMIT)
+	{
+	  *p++ = '?';
+	  destsize--;
+	}
+      else
+	{
+	  *p++ = code;
+	  destsize--;
+	}
+    }
+
+  return p - dest;
+}
+
+
 static grub_err_t
 grub_cmd_chainloader (grub_command_t cmd __attribute__ ((unused)),
 		      int argc, char *argv[])
@@ -961,6 +1006,8 @@ grub_cmd_chainloader (grub_command_t cmd __attribute__ ((unused)),
 
   b = grub_efi_system_table->boot_services;
 
+
+#if 0
   if (argc > 1)
     {
       int i;
@@ -985,6 +1032,43 @@ grub_cmd_chainloader (grub_command_t cmd __attribute__ ((unused)),
           *(p16++) = ' ';
         }
       *(--p16) = 0;
+    }
+#endif
+
+  if (argc > 1)
+    {
+      int i;
+      grub_size_t alloc_len = 0;
+
+      for (i = 1, alloc_len = 0; i < argc; i++)
+        alloc_len += grub_strlen (argv[i]) + 1;
+
+      cmdline = grub_malloc (alloc_len * sizeof(grub_efi_char16_t));
+      if (! cmdline)
+        goto fail;
+
+      for (i = 1; i < argc; i++)
+        {
+          grub_size_t curlen;
+          grub_size_t remain = 0;
+
+          if (grub_sub(alloc_len, cmdline_len, &remain))
+            goto fail;
+
+          curlen = grub_cmd_chainloader_utf8_to_ucs2(&cmdline[cmdline_len], remain, argv[i], grub_strlen(argv[i]));
+          cmdline_len += curlen;
+
+          if (cmdline_len >= alloc_len)
+             goto fail;
+
+          if (curlen > 0)
+             cmdline[cmdline_len++] = ' ';
+        }
+
+      if (cmdline_len > 0)
+         cmdline[cmdline_len - 1] = '\0';
+
+      cmdline_len *= sizeof(grub_efi_char16_t);
     }
 
   file = grub_file_open (filename, GRUB_FILE_TYPE_EFI_CHAINLOADED_IMAGE);
