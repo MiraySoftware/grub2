@@ -140,6 +140,8 @@ nodist_platform_HEADERS = config.h
 
 pkgdata_DATA += grub-mkconfig_lib
 
+pkgdata_DATA += miray_sbat.csv.tpl
+
 
 if COND_real_platform
 
