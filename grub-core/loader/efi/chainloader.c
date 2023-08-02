@@ -24,6 +24,7 @@
 #include <grub/err.h>
 #include <grub/device.h>
 #include <grub/disk.h>
+#include <grub/env.h>
 #include <grub/loopback.h>
 #include <grub/misc.h>
 #include <grub/charset.h>
@@ -40,6 +41,7 @@
 #include <grub/command.h>
 #include <grub/i18n.h>
 #include <grub/net.h>
+#include <grub/video.h>
 #if defined (__i386__) || defined (__x86_64__)
 #include <grub/macho.h>
 #include <grub/i386/macho.h>
@@ -116,11 +118,38 @@ grub_chainloader_unload (void *context)
   return GRUB_ERR_NONE;
 }
 
+
+static grub_err_t
+chainloader_set_videomode(void)
+{
+   // Based on set_video_mode from multiboot.c
+
+  grub_err_t err;
+  const char *modevar;
+  char *tmp;
+
+  modevar = grub_env_get ("gfxpayload");
+  if (! modevar || *modevar == 0)
+    return GRUB_ERR_NONE;
+
+  tmp = grub_xasprintf ("%s;auto", modevar);
+  if (! tmp)
+    return grub_errno;
+  err = grub_video_set_mode (tmp, 0, 0);
+  grub_free (tmp);
+
+  return err;
+}
+
 static grub_err_t
 grub_chainloader_boot (void *context)
 {
   grub_efi_handle_t image_handle;
   grub_err_t err;
+
+  chainloader_set_videomode();
+  while (grub_errno != GRUB_ERR_NONE)
+    grub_error_pop();
 
   image_handle = (grub_efi_handle_t) context;
   err = grub_start_image (image_handle);
@@ -911,6 +940,10 @@ grub_secureboot_chainloader_boot (void *context)
   grub_efi_handle_t handle = 0;
 
   sb_context = (struct grub_secureboot_chainloader_context *) context;
+
+  chainloader_set_videomode();
+  while (grub_errno != GRUB_ERR_NONE)
+    grub_error_pop();
 
   rc = handle_image (sb_context);
   if (rc == 0)
