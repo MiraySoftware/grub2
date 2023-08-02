@@ -459,7 +459,7 @@ grub_memalign (grub_size_t align, grub_size_t size)
   grub_mm_region_t r;
   grub_size_t n = ((size + GRUB_MM_ALIGN - 1) >> GRUB_MM_ALIGN_LOG2) + 1;
   grub_size_t grow;
-  int count = 0;
+  int count = 2;
 
   if (!grub_mm_base)
     goto fail;
