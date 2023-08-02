@@ -208,3 +208,10 @@ miray_machine_check_videomode(void)
 {
    return GRUB_ERR_NONE;
 }
+
+
+int
+miray_machine_prefer_efi_chainloader(void)
+{
+   return 0; /* Efi chainloader only used when running in EFI */
+}

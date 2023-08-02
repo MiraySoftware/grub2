@@ -38,4 +38,7 @@ miray_machine_has_net(void);
 grub_err_t
 miray_machine_check_videomode(void);
 
+int
+miray_machine_prefer_efi_chainloader(void);
+
 #endif

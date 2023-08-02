@@ -357,11 +357,33 @@ miray_cmd_check_videomode(struct grub_command *cmd __attribute__ ((unused)),
 }
 
 
+static grub_err_t
+miray_cmd_check_prefer_chainloader(struct grub_command *cmd __attribute__ ((unused)),
+                                int argc __attribute__ ((unused)), char **args __attribute__ ((unused)))
+{
+   if (!miray_machine_prefer_efi_chainloader())
+      return grub_error(GRUB_ERR_TEST_FAILURE, "Multiboot preferred");
+
+   return GRUB_ERR_NONE;
+}
+
+static grub_err_t
+miray_cmd_check_prefer_multiboot(struct grub_command *cmd __attribute__ ((unused)),
+                                int argc __attribute__ ((unused)), char **args __attribute__ ((unused)))
+{
+   if (miray_machine_prefer_efi_chainloader())
+      return grub_error(GRUB_ERR_TEST_FAILURE, "Chainloader preferred");
+
+   return GRUB_ERR_NONE;
+}
+
+
 static grub_extcmd_t cmd_bootdev, cmd_tolower, cmd_acpi2, cmd_smbios, cmd_smbios3, cmd_check_fbaddr;
 static grub_extcmd_t cmd_has_net;
 static grub_extcmd_t cmd_envcounter;
 
 static grub_command_t cmd_test_file, cmd_check_mem, cmd_check_videomode;
+static grub_command_t cmd_check_prefer_chainloader, cmd_check_prefer_multiboot;
 
 GRUB_MOD_INIT(boothelper)
 {
@@ -402,6 +424,15 @@ GRUB_MOD_INIT(boothelper)
 					     miray_cmd_check_videomode,
 					     0, N_("Test if a file exists"));
 
+
+   cmd_check_prefer_chainloader = grub_register_command("miray_check_prefer_chainloader",
+					     miray_cmd_check_prefer_chainloader,
+					     0, N_("Test if a file exists"));
+
+   cmd_check_prefer_multiboot = grub_register_command("miray_check_prefer_multiboot",
+					     miray_cmd_check_prefer_multiboot,
+					     0, N_("Test if a file exists"));
+
 }
 
 GRUB_MOD_FINI(boothelper)
@@ -418,6 +449,9 @@ GRUB_MOD_FINI(boothelper)
    grub_unregister_command(cmd_test_file);
    grub_unregister_command(cmd_check_mem);
    grub_unregister_command(cmd_check_videomode);
+
+   grub_unregister_command(cmd_check_prefer_chainloader);
+   grub_unregister_command(cmd_check_prefer_multiboot);
 }
 
 // GRUB_MOD_DEP(drivemap);

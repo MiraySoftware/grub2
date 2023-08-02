@@ -22,6 +22,7 @@
 #include <grub/mm.h>
 #include <grub/video.h>
 #include <grub/env.h>
+#include <grub/lockdown.h>
 
 #include <grub/efi/efi.h>
 #include <grub/efi/disk.h>
@@ -229,4 +230,20 @@ miray_machine_check_videomode(void)
    }
 
    return GRUB_ERR_NONE;
+}
+
+
+int
+miray_machine_prefer_efi_chainloader(void)
+{
+#if defined (__x86_64__)
+   if (grub_is_lockdown () == GRUB_LOCKDOWN_DISABLED)
+      return 0;
+
+   return 1;
+#elif defined(__aarch64__)
+   return 1; // Always prefer chainloader for arm64
+#else
+   return 0;
+#endif
 }
