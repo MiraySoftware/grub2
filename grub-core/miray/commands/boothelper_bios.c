@@ -133,6 +133,10 @@ miray_machine_bootdev(void)
       grub_free(device);
       grub_free(path);
    }
+   else if (grub_disk_biosdisk_cd_drive() != 0 && grub_boot_drive() == grub_disk_biosdisk_cd_drive())
+   {
+      ret = grub_strdup("(cd)");
+   }
    else if (grub_boot_drive() & 0x80)
    {
       char partname[40];
