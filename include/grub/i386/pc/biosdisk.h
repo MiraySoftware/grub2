@@ -106,4 +106,6 @@ struct grub_biosdisk_dap
   grub_uint64_t block;
 } GRUB_PACKED;
 
+int EXPORT_FUNC(grub_disk_biosdisk_cd_drive)(void);
+
 #endif /* ! GRUB_BIOSDISK_MACHINE_HEADER */

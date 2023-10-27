@@ -654,6 +654,13 @@ grub_disk_biosdisk_fini (void)
   grub_disk_dev_unregister (&grub_biosdisk_dev);
 }
 
+int
+grub_disk_biosdisk_cd_drive (void)
+{
+   return cd_drive;
+}
+
+
 GRUB_MOD_INIT(biosdisk)
 {
   struct grub_biosdisk_cdrp *cdrp
