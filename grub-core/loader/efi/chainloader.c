@@ -1076,17 +1076,39 @@ grub_cmd_chainloader (grub_command_t cmd __attribute__ ((unused)),
     }
 #endif
 
-  if (argc > 1)
+  if (argc > 1 || grub_is_lockdown () == GRUB_LOCKDOWN_ENABLED)
     {
       int i;
       grub_size_t alloc_len = 0;
+      static const char * lockdown_param = "grub.lockdown";
 
       for (i = 1, alloc_len = 0; i < argc; i++)
         alloc_len += grub_strlen (argv[i]) + 1;
 
+      if (grub_is_lockdown () == GRUB_LOCKDOWN_ENABLED)
+        alloc_len += grub_strlen (lockdown_param) + 1;
+
       cmdline = grub_malloc (alloc_len * sizeof(grub_efi_char16_t));
       if (! cmdline)
         goto fail;
+
+      if (grub_is_lockdown () == GRUB_LOCKDOWN_ENABLED)
+        {
+          grub_size_t curlen;
+          grub_size_t remain = 0;
+
+          if (grub_sub(alloc_len, cmdline_len, &remain))
+            goto fail;
+
+          curlen = grub_cmd_chainloader_utf8_to_ucs2(&cmdline[cmdline_len], remain, lockdown_param, grub_strlen(lockdown_param));
+          cmdline_len += curlen;
+
+          if (cmdline_len >= alloc_len)
+             goto fail;
+
+          if (curlen > 0)
+             cmdline[cmdline_len++] = ' ';
+        }
 
       for (i = 1; i < argc; i++)
         {
