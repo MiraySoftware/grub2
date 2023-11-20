@@ -24,6 +24,7 @@
 #include <grub/err.h>
 #include <grub/device.h>
 #include <grub/disk.h>
+#include <grub/env.h>
 #include <grub/loopback.h>
 #include <grub/misc.h>
 #include <grub/charset.h>
