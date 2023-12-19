@@ -405,6 +405,9 @@ struct grub_video_adapter
 
   /* get framebuffer address (We only use this to check if the framebuffer is accessible for 32bit based addressing) */
   void* (*get_fb) (void);
+
+  grub_err_t (*has_preferred) (void);
+
 };
 typedef struct grub_video_adapter *grub_video_adapter_t;
 
