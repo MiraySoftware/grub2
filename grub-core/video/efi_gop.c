@@ -417,6 +417,21 @@ check_prefer_edid(void)
 }
 
 static grub_err_t
+grub_video_gop_has_preferred(void)
+{
+  struct grub_efi_gop_mode_info *info = NULL;
+  grub_efi_uintn_t size;
+  grub_efi_status_t status;
+
+  status = gop->query_mode(gop, 0, &size, &info);
+  if (!status && info->width > 800 && info->height > 600)
+    return GRUB_ERR_NONE;
+
+  return grub_error(GRUB_ERR_TEST_FAILURE, "No preferred mode");
+}
+
+
+static grub_err_t
 grub_video_gop_setup (unsigned int width, unsigned int height,
 		      unsigned int mode_type,
 		      unsigned int mode_mask __attribute__ ((unused)))
@@ -726,6 +741,7 @@ static struct grub_video_adapter grub_video_gop_adapter =
     .get_active_render_target = grub_video_fb_get_active_render_target,
     .iterate = grub_video_gop_iterate,
     .get_fb = grub_video_gop_get_fb,
+    .has_preferred = grub_video_gop_has_preferred,
 
     .next = 0
   };
