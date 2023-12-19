@@ -231,6 +231,30 @@ grub_cmd_videoinfo (grub_command_t cmd __attribute__ ((unused)),
 }
 
 static grub_err_t
+adapter_has_edid_preferred(grub_video_adapter_t adapter)
+{
+  unsigned int edid_width, edid_height;
+  struct grub_video_edid_info edid_info;
+
+  if (!adapter->get_edid)
+    return grub_error(GRUB_ERR_TEST_FAILURE, "No edid");
+
+  if (adapter->get_edid (&edid_info) != GRUB_ERR_NONE)
+    return grub_errno;
+
+  if (grub_video_edid_checksum (&edid_info))
+    return grub_errno;
+
+  if (grub_video_edid_preferred_mode (&edid_info, &edid_width, &edid_height))
+    return grub_errno;
+
+  if (edid_width == 0 || edid_height == 0)
+    return grub_error(GRUB_ERR_TEST_FAILURE, "Invalid w/h in edid");
+
+  return GRUB_ERR_NONE;
+}
+
+static grub_err_t
 grub_cmd_hasedid (grub_command_t cmd __attribute__ ((unused)),
 		    int argc __attribute__ ((unused)), char **args __attribute__ ((unused)))
 {
@@ -238,29 +262,38 @@ grub_cmd_hasedid (grub_command_t cmd __attribute__ ((unused)),
 
   FOR_VIDEO_ADAPTERS (adapter)
   {
-    unsigned int edid_width, edid_height;
-    struct grub_video_edid_info edid_info;
-
-    if (!adapter->get_edid)
-      return grub_error(GRUB_ERR_TEST_FAILURE, "No edid");
-
-    if (adapter->get_edid (&edid_info) != GRUB_ERR_NONE)
-      return grub_errno;
-
-    if (grub_video_edid_checksum (&edid_info))
-      return grub_errno;
-
-    if (grub_video_edid_preferred_mode (&edid_info, &edid_width, &edid_height))
-      return grub_errno;
-
-    if (edid_width == 0 || edid_height == 0)
-      return grub_error(GRUB_ERR_TEST_FAILURE, "Invalid w/h in edid");
+    grub_err_t err = adapter_has_edid_preferred(adapter);
+    if (err != GRUB_ERR_NONE)
+       return err;
   }
 
   return GRUB_ERR_NONE;
 }
 
-static grub_command_t cmd, cmd_edid;
+static grub_err_t
+grub_cmd_haspreferred (grub_command_t cmd __attribute__ ((unused)),
+		    int argc __attribute__ ((unused)), char **args __attribute__ ((unused)))
+{
+  unsigned int width, height;
+  grub_err_t err ;
+
+  if (!grub_video_adapter_active)
+    return grub_error(GRUB_ERR_TEST_FAILURE, "No video adapter set");
+
+  err = adapter_has_edid_preferred(grub_video_adapter_active);
+  if (err == GRUB_ERR_NONE)
+    return GRUB_ERR_NONE;
+
+  if (!grub_video_adapter_active->has_preferred)
+    return grub_error(GRUB_ERR_TEST_FAILURE, "No preferred check mode");
+
+  err = grub_video_adapter_active->has_preferred();
+
+  return err;
+}
+
+
+static grub_command_t cmd, cmd_edid, cmd_haspreferred;
 #ifdef GRUB_MACHINE_PCBIOS
 static grub_command_t cmd_vbe;
 #endif
@@ -280,6 +313,10 @@ GRUB_MOD_INIT(videoinfo)
 			       N_(""),
 			       N_(""));
 
+  cmd_haspreferred = grub_register_command ("has_preferred_video_mode", grub_cmd_haspreferred,
+			       N_(""),
+			       N_(""));
+
 #ifdef GRUB_MACHINE_PCBIOS
   cmd_vbe = grub_register_command ("vbeinfo", grub_cmd_videoinfo,
 				   /* TRANSLATORS: "x" has to be entered in,
@@ -296,6 +333,7 @@ GRUB_MOD_FINI(videoinfo)
 {
   grub_unregister_command (cmd);
   grub_unregister_command (cmd_edid);
+  grub_unregister_command (cmd_haspreferred);
 #ifdef GRUB_MACHINE_PCBIOS
   grub_unregister_command (cmd_vbe);
 #endif
