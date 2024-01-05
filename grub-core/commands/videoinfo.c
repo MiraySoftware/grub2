@@ -293,7 +293,68 @@ grub_cmd_haspreferred (grub_command_t cmd __attribute__ ((unused)),
 }
 
 
-static grub_command_t cmd, cmd_edid, cmd_haspreferred;
+struct check_width_ctx
+{
+  unsigned searchwidth, width, height;
+};
+
+static int
+check_width_hook (const struct grub_video_mode_info *info, void *hook_arg)
+{
+   struct check_width_ctx *ctx = hook_arg;
+
+   if (info->width > ctx->searchwidth)
+      return 0;
+
+   if (info->width < ctx->width)
+      return 0;
+
+   if (info->width == ctx->width)
+   {
+      ctx->height = grub_max(ctx->height, info->height);
+   }
+   else
+   {
+      ctx->width = info->width;
+      ctx->height = info->height;
+   }
+
+   return 0;
+}
+
+static grub_err_t
+grub_cmd_find_by_width (grub_command_t cmd __attribute__ ((unused)),
+		    int argc, char **args )
+{
+  struct check_width_ctx ctx;
+  char * envtmp;
+  grub_err_t err;
+
+  if (argc < 2)
+    return grub_error(GRUB_ERR_BAD_ARGUMENT, "2 Parameters expected");
+
+  ctx.searchwidth = (int) grub_strtoul(args[0], 0, 0);
+  ctx.width = ctx.height = 0;
+
+  if (!grub_video_adapter_active)
+    return grub_error(GRUB_ERR_TEST_FAILURE, "No video adapter set");
+
+  grub_video_adapter_active->iterate (check_width_hook, &ctx);
+
+  if (ctx.width == 0 || ctx.height == 0)
+     return grub_error(GRUB_ERR_TEST_FAILURE, "no width or height");
+
+  envtmp = grub_xasprintf("%dx%d", ctx.width, ctx.height);
+  if (!envtmp)
+     return grub_errno;
+
+  grub_env_set(args[1], envtmp);
+  grub_free(envtmp);
+
+  return GRUB_ERR_NONE;
+}
+
+static grub_command_t cmd, cmd_edid, cmd_haspreferred, cmd_bywidth;
 #ifdef GRUB_MACHINE_PCBIOS
 static grub_command_t cmd_vbe;
 #endif
@@ -317,6 +378,11 @@ GRUB_MOD_INIT(videoinfo)
 			       N_(""),
 			       N_(""));
 
+  cmd_bywidth = grub_register_command ("find_video_resolution_by_width", grub_cmd_find_by_width,
+			       N_(""),
+			       N_(""));
+
+
 #ifdef GRUB_MACHINE_PCBIOS
   cmd_vbe = grub_register_command ("vbeinfo", grub_cmd_videoinfo,
 				   /* TRANSLATORS: "x" has to be entered in,
@@ -334,6 +400,7 @@ GRUB_MOD_FINI(videoinfo)
   grub_unregister_command (cmd);
   grub_unregister_command (cmd_edid);
   grub_unregister_command (cmd_haspreferred);
+  grub_unregister_command (cmd_bywidth);
 #ifdef GRUB_MACHINE_PCBIOS
   grub_unregister_command (cmd_vbe);
 #endif
