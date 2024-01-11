@@ -138,6 +138,8 @@ chainloader_set_videomode(void)
   err = grub_video_set_mode (tmp, 0, 0);
   grub_free (tmp);
 
+  grub_video_draw_corner_pattern();
+
   return err;
 }
 
