@@ -18,17 +18,17 @@
  */
 
 /*
- * This code was taken from LZMA 2107, and was slightly modified
+ * This code was taken from LZMA 2409, and was slightly modified
  * to adapt it to GRUB's requirement.
  *
  * See <http://www.7-zip.org>, for more information about LZMA.
  */
 
-/* LzHash.h -- HASH functions for LZ algorithms
-2019-10-30 : Igor Pavlov : Public domain */
+/* LzHash.h -- HASH constants for LZ algorithms
+2023-03-05 : Igor Pavlov : Public domain */
 
-#ifndef __LZ_HASH_H
-#define __LZ_HASH_H
+#ifndef ZIP7_INC_LZ_HASH_H
+#define ZIP7_INC_LZ_HASH_H
 
 /*
   (kHash2Size >= (1 <<  8)) : Required
