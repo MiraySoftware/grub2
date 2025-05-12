@@ -456,7 +456,8 @@ pxe_open (struct grub_efi_net_device *dev,
 	  int prefer_ip6,
 	  grub_file_t file,
 	  const char *filename,
-	  int type __attribute__((unused)))
+	  int type __attribute__((unused)),
+     int text_exists __attribute ((unused)))
 {
   int i;
   const char *p;

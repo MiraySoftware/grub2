@@ -87,7 +87,8 @@ struct grub_efi_net_io
 		    int prefer_ip6,
 		    grub_file_t file,
 		    const char *filename,
-		    int type);
+		    int type,
+          int test_exists);
   grub_ssize_t (*read) (struct grub_efi_net_device *dev,
 			int prefer_ip6,
 			grub_file_t file,

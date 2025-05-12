@@ -417,7 +417,8 @@ grub_efihttp_open (struct grub_efi_net_device *dev,
 		  int prefer_ip6 __attribute__ ((unused)),
 		  grub_file_t file,
 		  const char *filename __attribute__ ((unused)),
-		  int type)
+		  int type,
+        int test_exists)
 {
   grub_err_t err;
   grub_off_t size = 0;
@@ -441,6 +442,8 @@ grub_efihttp_open (struct grub_efi_net_device *dev,
       return err;
     }
 
+   if (!test_exists)
+   {
   err = efihttp_request (dev->http, file->device->net->server,
 			 file_name ? file_name : file->device->net->name, type, 0, &size);
   grub_free (file_name);
@@ -459,6 +462,11 @@ grub_efihttp_open (struct grub_efi_net_device *dev,
          return grub_errno;
       }
     }
+   }
+   else
+   {
+      grub_free(file_name);
+   }
 
   file->size = size;
   file->data = buf;

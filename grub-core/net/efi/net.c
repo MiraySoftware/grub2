@@ -41,7 +41,7 @@ static grub_efi_net_interface_t *net_interface;
 static grub_efi_net_interface_t *net_default_interface;
 
 #define efi_net_interface_configure(inf) inf->io->configure (inf->dev, inf->prefer_ip6)
-#define efi_net_interface_open(inf, file, name) inf->io->open (inf->dev, inf->prefer_ip6, file, name, inf->io_type)
+#define efi_net_interface_open(inf, file, name, filetype) inf->io->open (inf->dev, inf->prefer_ip6, file, name, inf->io_type, filetype)
 #define efi_net_interface_read(inf, file, buf, sz) inf->io->read (inf->dev, inf->prefer_ip6, file, buf, sz)
 #define efi_net_interface_close(inf, file) inf->io->close (inf->dev, inf->prefer_ip6, file)
 #define efi_net_interface(m,...) efi_net_interface_ ## m (net_interface, ## __VA_ARGS__)
@@ -640,6 +640,12 @@ grub_efi_netfs_open (struct grub_file *file_out __attribute__ ((unused)),
 		  const char *name __attribute__ ((unused)), enum grub_file_type type __attribute__ ((unused)))
 {
   struct grub_file *file, *bufio;
+  int test_exists = 0;
+
+  // For file type NONE and FS_SEARCH assume that the caller only wants to check if the file exists
+  if ((type & GRUB_FILE_TYPE_MASK) == GRUB_FILE_TYPE_NONE ||
+      (type & GRUB_FILE_TYPE_MASK) == GRUB_FILE_TYPE_FS_SEARCH)
+      test_exists = 1;
 
   file = grub_malloc (sizeof (*file));
   if (!file)
@@ -654,7 +660,7 @@ grub_efi_netfs_open (struct grub_file *file_out __attribute__ ((unused)),
       return grub_errno;
     }
 
-  if (efi_net_interface(open, file, name) != GRUB_ERR_NONE)
+  if (efi_net_interface(open, file, name, test_exists) != GRUB_ERR_NONE)
   {
     grub_free(file);
     return grub_errno;
@@ -717,7 +723,7 @@ grub_efi_netfs_read (grub_file_t file __attribute__ ((unused)),
   else if (file->offset < file->device->net->offset)
     {
       efi_net_interface (close, file);
-      efi_net_interface (open, file, file->device->net->name);
+      efi_net_interface (open, file, file->device->net->name, 0);
       if (file->offset)
 	grub_efihttp_chunk_read (file, NULL, file->offset, 10240);
     }
