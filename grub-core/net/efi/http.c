@@ -5,6 +5,7 @@
 #include <grub/net/efi.h>
 #include <grub/charset.h>
 #include <grub/env.h>
+#include <grub/time.h>
 
 static void
 http_configure (struct grub_efi_net_device *dev, int prefer_ip6)
@@ -382,9 +383,25 @@ efihttp_read (struct grub_efi_net_device *dev,
 	  return -1;
 	}
 
-      while (!response_callback_done)
-	http->poll(http);
+      grub_uint64_t startms = grub_get_time_ms();
 
+      while (!response_callback_done)
+      {
+         grub_uint64_t curms = grub_get_time_ms();
+         if (curms > startms + 10000)
+         {
+            // Cancel all outstanding requests and close the response event
+            http->cancel(http, NULL);
+            b->close_event(response_token.event);
+
+            // Deconfigure http, next call will configure it again
+            http->configure(http, NULL);
+            grub_error (GRUB_ERR_TIMEOUT, "Error! Http read timed out\n");
+            return -1;
+         }
+
+	http->poll(http);
+      }
       sum += response_message.body_length;
       buf += response_message.body_length;
       len -= response_message.body_length;
@@ -435,7 +452,12 @@ grub_efihttp_open (struct grub_efi_net_device *dev,
   if (size)
     {
       buf = grub_malloc (size);
-      efihttp_read (dev, buf, size);
+      grub_ssize_t ret = efihttp_read (dev, buf, size);
+      if (ret < 0)
+      {
+         grub_free(buf);
+         return grub_errno;
+      }
     }
 
   file->size = size;
