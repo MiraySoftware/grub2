@@ -1335,7 +1335,7 @@ fail:
 }
 
 static grub_err_t
-grub_ntfs_open (grub_file_t file, const char *name)
+grub_ntfs_open (grub_file_t file, const char *name, enum grub_file_type type __attribute__ ((unused)))
 {
   struct grub_ntfs_data *data = 0;
   struct grub_fshelp_node *mft = 0;

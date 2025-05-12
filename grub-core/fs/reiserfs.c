@@ -999,7 +999,7 @@ grub_reiserfs_iterate_dir (grub_fshelp_node_t item,
 
 /* Open a file named NAME and initialize FILE.  */
 static grub_err_t
-grub_reiserfs_open (struct grub_file *file, const char *name)
+grub_reiserfs_open (struct grub_file *file, const char *name, enum grub_file_type type __attribute__ ((unused)))
 {
   struct grub_reiserfs_data *data = 0;
   struct grub_fshelp_node root, *found = 0;

@@ -1274,7 +1274,7 @@ fail:
 }
 
 static grub_err_t
-grub_udf_open (struct grub_file *file, const char *name)
+grub_udf_open (struct grub_file *file, const char *name, enum grub_file_type type __attribute__ ((unused)))
 {
   struct grub_udf_data *data;
   struct grub_fshelp_node *rootnode = 0;

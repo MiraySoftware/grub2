@@ -902,7 +902,7 @@ grub_ext2_iterate_dir (grub_fshelp_node_t dir,
 
 /* Open a file named NAME and initialize FILE.  */
 static grub_err_t
-grub_ext2_open (struct grub_file *file, const char *name)
+grub_ext2_open (struct grub_file *file, const char *name, enum grub_file_type type __attribute__ ((unused)))
 {
   struct grub_ext2_data *data;
   struct grub_fshelp_node *fdiro = 0;

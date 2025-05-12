@@ -637,7 +637,7 @@ grub_efi_netfs_dir (grub_device_t device, const char *path __attribute__ ((unuse
 
 static grub_err_t
 grub_efi_netfs_open (struct grub_file *file_out __attribute__ ((unused)),
-		  const char *name __attribute__ ((unused)))
+		  const char *name __attribute__ ((unused)), enum grub_file_type type __attribute__ ((unused)))
 {
   struct grub_file *file, *bufio;
 

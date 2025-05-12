@@ -730,7 +730,7 @@ grub_squash_dir (grub_device_t device, const char *path,
 }
 
 static grub_err_t
-grub_squash_open (struct grub_file *file, const char *name)
+grub_squash_open (struct grub_file *file, const char *name, enum grub_file_type type __attribute__ ((unused)))
 {
   struct grub_squash_data *data = 0;
   struct grub_fshelp_node *fdiro = 0;

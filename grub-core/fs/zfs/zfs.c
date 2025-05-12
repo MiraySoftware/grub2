@@ -3870,7 +3870,7 @@ zfs_mtime (grub_device_t device, grub_int64_t *mt)
  * MOS and places the dnode of the file in the memory address DNODE.
  */
 static grub_err_t
-grub_zfs_open (struct grub_file *file, const char *fsfilename)
+grub_zfs_open (struct grub_file *file, const char *fsfilename, enum grub_file_type type __attribute__ ((unused)))
 {
   struct grub_zfs_data *data;
   grub_err_t err;

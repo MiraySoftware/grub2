@@ -914,7 +914,7 @@ grub_bfs_dir (grub_device_t device, const char *path,
 }
 
 static grub_err_t
-grub_bfs_open (struct grub_file *file, const char *name)
+grub_bfs_open (struct grub_file *file, const char *name, enum grub_file_type type __attribute__ ((unused)))
 {
   struct grub_bfs_superblock sb;
   grub_err_t err;

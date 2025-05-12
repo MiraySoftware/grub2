@@ -151,7 +151,7 @@ grub_procfs_dir (grub_device_t device, const char *path,
 }
 
 static grub_err_t
-grub_procfs_open (struct grub_file *file, const char *path)
+grub_procfs_open (struct grub_file *file, const char *path, enum grub_file_type type __attribute__ ((unused)))
 {
   grub_err_t err;
   struct grub_archelp_data data;

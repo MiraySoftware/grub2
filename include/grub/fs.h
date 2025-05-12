@@ -24,6 +24,7 @@
 #include <grub/symbol.h>
 #include <grub/types.h>
 #include <grub/dl.h>
+#include <grub/file_type.h>
 
 #include <grub/list.h>
 /* For embedding types.  */
@@ -66,7 +67,7 @@ struct grub_fs
 		     grub_fs_dir_hook_t hook, void *hook_data);
 
   /* Open a file named NAME and initialize FILE.  */
-  grub_err_t (*fs_open) (struct grub_file *file, const char *name);
+  grub_err_t (*fs_open) (struct grub_file *file, const char *name, enum grub_file_type type);
 
   /* Read LEN bytes data from FILE into BUF.  */
   grub_ssize_t (*fs_read) (struct grub_file *file, char *buf, grub_size_t len);

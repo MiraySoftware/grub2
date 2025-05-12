@@ -1291,7 +1291,7 @@ grub_hfs_dir (grub_device_t device, const char *path, grub_fs_dir_hook_t hook,
 
 /* Open a file named NAME and initialize FILE.  */
 static grub_err_t
-grub_hfs_open (struct grub_file *file, const char *name)
+grub_hfs_open (struct grub_file *file, const char *name, enum grub_file_type type __attribute__ ((unused)))
 {
   struct grub_hfs_data *data;
   grub_fshelp_node_t found = NULL;

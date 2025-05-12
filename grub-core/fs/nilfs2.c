@@ -997,7 +997,7 @@ grub_nilfs2_iterate_dir (grub_fshelp_node_t dir,
 
 /* Open a file named NAME and initialize FILE.  */
 static grub_err_t
-grub_nilfs2_open (struct grub_file *file, const char *name)
+grub_nilfs2_open (struct grub_file *file, const char *name, enum grub_file_type type __attribute__ ((unused)))
 {
   struct grub_nilfs2_data *data = NULL;
   struct grub_fshelp_node *fdiro = 0;

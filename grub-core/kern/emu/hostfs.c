@@ -98,7 +98,7 @@ grub_hostfs_dir (grub_device_t device, const char *path,
 
 /* Open a file named NAME and initialize FILE.  */
 static grub_err_t
-grub_hostfs_open (struct grub_file *file, const char *name)
+grub_hostfs_open (struct grub_file *file, const char *name, enum grub_file_type type __attribute__ ((unused)))
 {
   grub_util_fd_t f;
   struct grub_hostfs_data *data;

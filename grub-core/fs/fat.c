@@ -1069,7 +1069,7 @@ grub_fat_dir (grub_device_t device, const char *path, grub_fs_dir_hook_t hook,
 }
 
 static grub_err_t
-grub_fat_open (grub_file_t file, const char *name)
+grub_fat_open (grub_file_t file, const char *name, enum grub_file_type type __attribute__ ((unused)))
 {
   struct grub_fat_data *data = 0;
   grub_fshelp_node_t found = NULL;

@@ -477,7 +477,7 @@ grub_affs_iterate_dir (grub_fshelp_node_t dir,
 
 /* Open a file named NAME and initialize FILE.  */
 static grub_err_t
-grub_affs_open (struct grub_file *file, const char *name)
+grub_affs_open (struct grub_file *file, const char *name, enum grub_file_type type __attribute__ ((unused)))
 {
   struct grub_affs_data *data;
   struct grub_fshelp_node *fdiro = 0;

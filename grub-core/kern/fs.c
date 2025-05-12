@@ -135,7 +135,7 @@ struct grub_fs_block
 };
 
 static grub_err_t
-grub_fs_blocklist_open (grub_file_t file, const char *name)
+grub_fs_blocklist_open (grub_file_t file, const char *name, enum grub_file_type type __attribute__ ((unused)))
 {
   const char *p = name;
   unsigned num = 0;

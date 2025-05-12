@@ -122,7 +122,7 @@ grub_file_open (const char *name, enum grub_file_type type)
 	goto fail;
     }
 
-  if ((file->fs->fs_open) (file, file_name) != GRUB_ERR_NONE)
+  if ((file->fs->fs_open) (file, file_name, type) != GRUB_ERR_NONE)
     goto fail;
 
   if (file->data == NULL)

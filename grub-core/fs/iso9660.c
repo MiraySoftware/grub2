@@ -1053,7 +1053,7 @@ grub_iso9660_dir (grub_device_t device, const char *path,
 
 /* Open a file named NAME and initialize FILE.  */
 static grub_err_t
-grub_iso9660_open (struct grub_file *file, const char *name)
+grub_iso9660_open (struct grub_file *file, const char *name, enum grub_file_type type __attribute__ ((unused)))
 {
   struct grub_iso9660_data *data;
   struct grub_fshelp_node rootnode;

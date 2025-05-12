@@ -629,7 +629,7 @@ grub_minix_dir (grub_device_t device, const char *path,
 
 /* Open a file named NAME and initialize FILE.  */
 static grub_err_t
-grub_minix_open (struct grub_file *file, const char *name)
+grub_minix_open (struct grub_file *file, const char *name, enum grub_file_type type __attribute__ ((unused)))
 {
   struct grub_minix_data *data;
   data = grub_minix_mount (file->device->disk);

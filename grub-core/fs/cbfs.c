@@ -221,7 +221,7 @@ grub_cbfs_dir (grub_device_t device, const char *path_in,
 }
 
 static grub_err_t
-grub_cbfs_open (grub_file_t file, const char *name_in)
+grub_cbfs_open (grub_file_t file, const char *name_in, enum grub_file_type type __attribute__ ((unused)))
 {
   struct grub_archelp_data *data;
   grub_err_t err;

@@ -2525,7 +2525,7 @@ out:
 }
 
 static grub_err_t
-grub_btrfs_open (struct grub_file *file, const char *name)
+grub_btrfs_open (struct grub_file *file, const char *name, enum grub_file_type filetype __attribute__ ((unused)))
 {
   struct grub_btrfs_data *data = grub_btrfs_mount (file->device);
   grub_err_t err;
