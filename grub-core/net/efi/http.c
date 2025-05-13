@@ -277,7 +277,7 @@ efihttp_request (grub_efi_http_t *http, char *server, char *name, int use_https,
       return grub_error (GRUB_ERR_IO, "Fail to create an event! status=0x%x\n", (unsigned) status);
     }
 
-  response_token.status = GRUB_EFI_SUCCESS;
+  response_token.status = GRUB_EFI_NOT_READY;
   response_token.message = &response_message;
 
   /* wait for HTTP response */
@@ -295,6 +295,14 @@ efihttp_request (grub_efi_http_t *http, char *server, char *name, int use_https,
   /* TODO: Add Timeout */
   while (!response_callback_done)
     http->poll(http);
+
+  if (response_token.status != GRUB_EFI_SUCCESS)
+  {
+      b->close_event(response_token.event);
+      b->close_event(request_token.event);
+      grub_free (request_data.url);
+      return grub_error (GRUB_ERR_IO, "response failed, status=%d\n", (int)status);
+  }
 
   if (response_message.data.response->status_code != GRUB_EFI_HTTP_STATUS_200_OK)
     {
