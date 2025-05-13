@@ -360,6 +360,9 @@ efihttp_read (struct grub_efi_net_device *dev,
   grub_efi_boot_services_t *b = grub_efi_system_table->boot_services;
   grub_efi_http_t *http = dev->http;
 
+  // Dummy file for progress handling
+  grub_file_t dummyfile = NULL;
+
   if (!len)
     {
       grub_error (GRUB_ERR_BUG, "Invalid arguments to EFI HTTP Read");
@@ -369,6 +372,14 @@ efihttp_read (struct grub_efi_net_device *dev,
   b->create_event(GRUB_EFI_EVT_NOTIFY_SIGNAL, GRUB_EFI_TPL_CALLBACK,
 		  grub_efi_http_response_callback, NULL,
 		  &response_token.event);
+
+  if (grub_file_progress_hook)
+     dummyfile = grub_zalloc (sizeof (*dummyfile));
+
+  if (dummyfile)
+  {
+    dummyfile->size = len;
+  }
 
   while (len)
     {
@@ -398,6 +409,8 @@ efihttp_read (struct grub_efi_net_device *dev,
          grub_uint64_t curms = grub_get_time_ms();
          if (curms > startms + 10000)
          {
+            grub_free(dummyfile);
+            
             // Cancel all outstanding requests and close the response event
             http->cancel(http, NULL);
             b->close_event(response_token.event);
@@ -413,8 +426,14 @@ efihttp_read (struct grub_efi_net_device *dev,
       sum += response_message.body_length;
       buf += response_message.body_length;
       len -= response_message.body_length;
+      
+      if (dummyfile)
+      {
+         grub_file_progress_hook (0, 0, response_message.body_length, NULL, dummyfile);
+      }
     }
 
+  grub_free(dummyfile);
   b->close_event(response_token.event);
 
   return sum;
