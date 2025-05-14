@@ -166,7 +166,24 @@ url_get_boot_location (const char *url, char **device, char **path, int is_defau
   *path = grub_strdup(file);
 
   if (is_default)
+  {
     default_server = server;
+    if (grub_strcmp(protocol, "tftp") == 0)
+    {
+      grub_env_set ("tftp_server_name", server);
+      grub_env_export("tftp_server_name");
+    }
+    else if (grub_strcmp(protocol, "http") == 0)
+    {
+      grub_env_set ("http_server_name", server);
+      grub_env_export("http_server_name");
+    }
+    else if (grub_strcmp(protocol, "https") == 0)
+    {
+      grub_env_set ("https_server_name", server);
+      grub_env_export("https_server_name");
+    }
+  }
   else
     grub_free (server);
 
