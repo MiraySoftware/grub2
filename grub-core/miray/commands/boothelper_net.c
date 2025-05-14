@@ -32,6 +32,7 @@ GRUB_MOD_LICENSE ("GPLv3+");
 
 #define NET_BOOTID_SIZE 16
 static grub_uint8_t net_bootid[NET_BOOTID_SIZE];
+static bool has_pxeinfo = false;
 
 static char *
 get_pxeinfo (grub_size_t *sz)
@@ -405,8 +406,24 @@ static int createBootidVal(grub_uint8_t * buf, grub_size_t bufsize)
 
 GRUB_MOD_INIT(boothelper_net)
 {
-   grub_procfs_register ("pxeinfo", &entry_pxeinfo);
-   grub_procfs_register ("pxeinfo_initrd", &entry_pxeinfo_initrd);
+   grub_size_t tmpsize;
+   char * tmp;
+
+   grub_error_push();
+   tmp = get_pxeinfo(&tmpsize);
+   grub_error_pop();
+
+   if (tmp)
+   {
+      grub_procfs_register ("pxeinfo", &entry_pxeinfo);
+      grub_procfs_register ("pxeinfo_initrd", &entry_pxeinfo_initrd);
+      has_pxeinfo = true;
+      grub_free(tmp);
+   }
+   else
+   {
+      has_pxeinfo = false;
+   }
 
    createBootidVal(net_bootid, NET_BOOTID_SIZE);
 
@@ -424,8 +441,11 @@ GRUB_MOD_INIT(boothelper_net)
 
 GRUB_MOD_FINI(boothelper_net)
 {
-   grub_procfs_unregister (&entry_pxeinfo);
-   grub_procfs_unregister (&entry_pxeinfo_initrd);
+   if (has_pxeinfo)
+   {
+      grub_procfs_unregister (&entry_pxeinfo);
+      grub_procfs_unregister (&entry_pxeinfo_initrd);
+   }
 
    grub_procfs_unregister (&entry_bootid);
    grub_procfs_unregister (&entry_bootid_cpio);
