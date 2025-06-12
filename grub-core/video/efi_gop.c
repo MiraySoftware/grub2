@@ -430,6 +430,29 @@ grub_video_gop_has_preferred(void)
   return grub_error(GRUB_ERR_TEST_FAILURE, "No preferred mode");
 }
 
+static grub_err_t
+grub_video_gop_check_mode_supported(unsigned int width, unsigned int height)
+{
+  unsigned mode;
+
+  for (mode = 0; mode < gop->mode->max_mode; mode++)
+    {
+      struct grub_efi_gop_mode_info *info;
+	   grub_efi_uintn_t size;
+	   grub_efi_status_t status;
+
+	   status = gop->query_mode (gop, mode, &size, &info);
+	   if (status)
+	     continue;
+
+      if (info->width == width && info->height == height)
+        return GRUB_ERR_NONE;
+    }
+
+  return grub_error(GRUB_ERR_TEST_FAILURE, "Mode not supported");
+}
+
+
 
 static grub_err_t
 grub_video_gop_setup (unsigned int width, unsigned int height,
@@ -458,6 +481,8 @@ grub_video_gop_setup (unsigned int width, unsigned int height,
     {
       int hasEdidPreferred = 0;
       err = grub_gop_get_preferred_mode (&preferred_width, &preferred_height);
+      if (!err)
+	err = grub_video_gop_check_mode_supported(preferred_width, preferred_height);
       if (!err)
 	hasEdidPreferred = 1;
       else
