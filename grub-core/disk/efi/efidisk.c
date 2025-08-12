@@ -170,6 +170,25 @@ is_child (struct grub_efidisk_data *child,
   ldp->length = sizeof (*ldp);
 
   ret = (grub_efi_compare_device_paths (dp, parent->device_path) == 0);
+  if (!ret)
+  {
+    /* Handle MBR extended partitions on new EFI firware.
+     * This is a bit of a hack: A cleaner way would probably be to add a
+     * 'is_prefix_device_path' method and ise it instead of the 'compare_device_paths' method
+     */
+    ldp = grub_efi_find_last_device_path (dp);
+    if (ldp &&
+       (GRUB_EFI_DEVICE_PATH_TYPE (ldp)== GRUB_EFI_MEDIA_DEVICE_PATH_TYPE) &&
+		 (GRUB_EFI_DEVICE_PATH_SUBTYPE (ldp) == GRUB_EFI_HARD_DRIVE_DEVICE_PATH_SUBTYPE) )
+    {
+      ldp->type = GRUB_EFI_END_DEVICE_PATH_TYPE;
+      ldp->subtype = GRUB_EFI_END_ENTIRE_DEVICE_PATH_SUBTYPE;
+      ldp->length = sizeof (*ldp);
+
+      ret = (grub_efi_compare_device_paths (dp, parent->device_path) == 0);
+    }
+  }
+
   grub_free (dp);
   return ret;
 }
